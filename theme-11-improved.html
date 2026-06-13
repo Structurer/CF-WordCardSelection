@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主题11改良版演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 40px;
+            font-size: 14px;
+        }
+        
+        .theme-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+        }
+        
+        .theme-card {
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            transition: transform 0.3s;
+        }
+        
+        .theme-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        /* 保持原有嵌套结构 */
+        .theme-preview {
+            padding: 20px;
+            min-height: 380px;
+        }
+        
+        .theme-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .theme-stats {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .theme-progress {
+            font-weight: 600;
+        }
+        
+        /* 单词卡片框 - 保持存在 */
+        .theme-card-inner {
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .theme-word {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .theme-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        
+        .theme-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .theme-option {
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 2px solid;
+            font-size: 14px;
+            text-align: left;
+        }
+        
+        .theme-name {
+            padding: 15px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .theme-desc {
+            padding: 10px 15px;
+            text-align: center;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        /* ========== 改良版A: 纯净白+微灰边框 ========== */
+        .theme-a .theme-preview {
+            background: #fefefe;
+        }
+        .theme-a .theme-header {
+            background: rgba(40,40,40,0.03);
+            color: #2a2a2a;
+        }
+        .theme-a .theme-stats {
+            background: rgba(40,40,40,0.05);
+            color: #2a2a2a;
+        }
+        .theme-a .theme-card-inner {
+            background: #ffffff;
+            border: 1px solid #e8e8e8;
+        }
+        .theme-a .theme-word { color: #0a0a0a; }
+        .theme-a .theme-type { background: #f5f5f5; color: #5a5a5a; }
+        .theme-a .theme-option { background: #fefefe; border-color: #e2e2e2; color: #2a2a2a; }
+        .theme-a .theme-name { background: #f5f5f5; color: #2a2a2a; }
+        .theme-a .theme-desc { background: #f8f8f8; color: #5a5a5a; }
+        
+        /* ========== 改良版B: 纯净白+淡蓝点缀 ========== */
+        .theme-b .theme-preview {
+            background: #fefefe;
+        }
+        .theme-b .theme-header {
+            background: rgba(70,100,130,0.06);
+            color: #2a2a2a;
+        }
+        .theme-b .theme-stats {
+            background: rgba(70,100,130,0.08);
+            color: #2a2a2a;
+        }
+        .theme-b .theme-card-inner {
+            background: #ffffff;
+            border: 1px solid #e0e8f0;
+        }
+        .theme-b .theme-word { color: #0a0a0a; }
+        .theme-b .theme-type { background: #f0f4f8; color: #5a6a7a; }
+        .theme-b .theme-option { background: #fefefe; border-color: #e0e8f0; color: #2a2a2a; }
+        .theme-b .theme-option:hover { border-color: #a0b0c0; }
+        .theme-b .theme-name { background: #f0f4f8; color: #2a2a2a; }
+        .theme-b .theme-desc { background: #f4f8fc; color: #5a6a7a; }
+        
+        /* ========== 改良版C: 纯净白+暖灰点缀 ========== */
+        .theme-c .theme-preview {
+            background: #fefefe;
+        }
+        .theme-c .theme-header {
+            background: rgba(80,70,60,0.05);
+            color: #2a2a2a;
+        }
+        .theme-c .theme-stats {
+            background: rgba(80,70,60,0.07);
+            color: #2a2a2a;
+        }
+        .theme-c .theme-card-inner {
+            background: #ffffff;
+            border: 1px solid #e8e4e0;
+        }
+        .theme-c .theme-word { color: #0a0a0a; }
+        .theme-c .theme-type { background: #f4f2f0; color: #5a5a5a; }
+        .theme-c .theme-option { background: #fefefe; border-color: #e8e4e0; color: #2a2a2a; }
+        .theme-c .theme-name { background: #f4f2f0; color: #2a2a2a; }
+        .theme-c .theme-desc { background: #f8f6f4; color: #5a5a5a; }
+        
+        /* ========== 改良版D: 纯净白+微阴影 ========== */
+        .theme-d .theme-preview {
+            background: #fefefe;
+        }
+        .theme-d .theme-header {
+            background: rgba(40,40,40,0.03);
+            color: #2a2a2a;
+        }
+        .theme-d .theme-stats {
+            background: rgba(40,40,40,0.05);
+            color: #2a2a2a;
+        }
+        .theme-d .theme-card-inner {
+            background: #ffffff;
+            border: none;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .theme-d .theme-word { color: #0a0a0a; }
+        .theme-d .theme-type { background: #f5f5f5; color: #5a5a5a; }
+        .theme-d .theme-option { background: #fefefe; border-color: #e2e2e2; color: #2a2a2a; }
+        .theme-d .theme-name { background: #f5f5f5; color: #2a2a2a; }
+        .theme-d .theme-desc { background: #f8f8f8; color: #5a5a5a; }
+        
+        /* ========== 改良版E: 纯净白+细线边框 ========== */
+        .theme-e .theme-preview {
+            background: #fefefe;
+        }
+        .theme-e .theme-header {
+            background: rgba(40,40,40,0.03);
+            color: #2a2a2a;
+            border: 1px solid #e5e5e5;
+        }
+        .theme-e .theme-stats {
+            background: rgba(40,40,40,0.05);
+            color: #2a2a2a;
+            border: 1px solid #e5e5e5;
+        }
+        .theme-e .theme-card-inner {
+            background: #ffffff;
+            border: 1px solid #d5d5d5;
+        }
+        .theme-e .theme-word { color: #0a0a0a; }
+        .theme-e .theme-type { background: #f5f5f5; color: #5a5a5a; border: 1px solid #e5e5e5; }
+        .theme-e .theme-option { background: #fefefe; border-color: #d5d5d5; color: #2a2a2a; }
+        .theme-e .theme-name { background: #f5f5f5; color: #2a2a2a; }
+        .theme-e .theme-desc { background: #f8f8f8; color: #5a5a5a; }
+        
+        /* ========== 改良版F: 纯净白+圆角加大 ========== */
+        .theme-f .theme-preview {
+            background: #fefefe;
+        }
+        .theme-f .theme-header {
+            background: rgba(40,40,40,0.03);
+            color: #2a2a2a;
+            border-radius: 16px;
+        }
+        .theme-f .theme-stats {
+            background: rgba(40,40,40,0.05);
+            color: #2a2a2a;
+            border-radius: 14px;
+        }
+        .theme-f .theme-card-inner {
+            background: #ffffff;
+            border: 1px solid #e8e8e8;
+            border-radius: 20px;
+        }
+        .theme-f .theme-word { color: #0a0a0a; }
+        .theme-f .theme-type { background: #f5f5f5; color: #5a5a5a; border-radius: 24px; }
+        .theme-f .theme-option { background: #fefefe; border-color: #e2e2e2; color: #2a2a2a; border-radius: 16px; }
+        .theme-f .theme-name { background: #f5f5f5; color: #2a2a2a; }
+        .theme-f .theme-desc { background: #f8f8f8; color: #5a5a5a; }
+        
+        /* ========== 改良版G: 纯净白+字体加深 ========== */
+        .theme-g .theme-preview {
+            background: #fefefe;
+        }
+        .theme-g .theme-header {
+            background: rgba(40,40,40,0.03);
+            color: #1a1a1a;
+        }
+        .theme-g .theme-stats {
+            background: rgba(40,40,40,0.05);
+            color: #1a1a1a;
+        }
+        .theme-g .theme-card-inner {
+            background: #ffffff;
+            border: 1px solid #e8e8e8;
+        }
+        .theme-g .theme-word { color: #000000; font-weight: 700; }
+        .theme-g .theme-type { background: #f5f5f5; color: #4a4a4a; }
+        .theme-g .theme-option { background: #fefefe; border-color: #e2e2e2; color: #1a1a1a; }
+        .theme-g .theme-name { background: #f5f5f5; color: #1a1a1a; }
+        .theme-g .theme-desc { background: #f8f8f8; color: #4a4a4a; }
+        
+        /* ========== 改良版H: 纯净白+背景微渐变 ========== */
+        .theme-h .theme-preview {
+            background: linear-gradient(180deg, #ffffff 0%, #f8f8f8 100%);
+        }
+        .theme-h .theme-header {
+            background: rgba(40,40,40,0.03);
+            color: #2a2a2a;
+        }
+        .theme-h .theme-stats {
+            background: rgba(40,40,40,0.05);
+            color: #2a2a2a;
+        }
+        .theme-h .theme-card-inner {
+            background: #ffffff;
+            border: 1px solid #e8e8e8;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        }
+        .theme-h .theme-word { color: #0a0a0a; }
+        .theme-h .theme-type { background: #f5f5f5; color: #5a5a5a; }
+        .theme-h .theme-option { background: #ffffff; border-color: #e2e2e2; color: #2a2a2a; }
+        .theme-h .theme-name { background: #f5f5f5; color: #2a2a2a; }
+        .theme-h .theme-desc { background: #f8f8f8; color: #5a5a5a; }
+        
+        /* 正确答案样式 - 所有主题通用 */
+        .theme-option.correct {
+            background: #dcfce7 !important;
+            border-color: #4ade80 !important;
+            color: #166534 !important;
+        }
+        
+        /* 错误答案样式 - 所有主题通用 */
+        .theme-option.incorrect {
+            background: #fee2e2 !important;
+            border-color: #f87171 !important;
+            color: #991b1b !important;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎨 主题11改良版</h1>
+    <p class="subtitle">基于雪白纯净主题的改良变体，保持原有嵌套结构</p>
+    
+    <div class="theme-container">
+        <!-- 改良版A -->
+        <div class="theme-card theme-a">
+            <div class="theme-preview">
+                <div class="theme-header">
+                    <span>abruptly 突然地</span>
+                    <span>☰</span>
+                </div>
+                <div class="theme-stats">
+                    <span class="theme-progress">12/100</span>
+                </div>
+                <div class="theme-card-inner">
+                    <div class="theme-word">absorb</div>
+                    <div class="theme-type">v.</div>
+                    <div class="theme-options">
+                        <div class="theme-option">突然地</div>
+                        <div class="theme-option correct">吸收</div>
+                        <div class="theme-option">滥用</div>
+                        <div class="theme-option">学术的</div>
+                    </div>
+                </div>
+            </div>
+            <div class="theme-name">改良版A: 微灰边框</div>
+            <div class="theme-desc">单词卡片添加淡灰边框，层次分明</div>
+        </div>
+        
+        <!-- 改良版B -->
+        <div class="theme-card theme-b">
+            <div class="theme-preview">
+                <div class="theme-header">
+                    <span>abruptly 突然地</span>
+                    <span>☰</span>
+                </div>
+                <div class="theme-stats">
+                    <span class="theme-progress">12/100</span>
+                </div>
+                <div class="theme-card-inner">
+                    <div class="theme-word">absorb</div>
+                    <div class="theme-type">v.</div>
+                    <div class="theme-options">
+                        <div class="theme-option">突然地</div>
+                        <div class="theme-option correct">吸收</div>
+                        <div class="theme-option">滥用</div>
+                        <div class="theme-option">学术的</div>
+                    </div>
+                </div>
+            </div>
+            <div class="theme-name">改良版B: 淡蓝点缀</div>
+            <div class="theme-desc">header/stats添加淡蓝调，清新感</div>
+        </div>
+        
+        <!-- 改良版C -->
+        <div class="theme-card theme-c">
+            <div class="theme-preview">
+                <div class="theme-header">
+                    <span>abruptly 突然地</span>
+                    <span>☰</span>
+                </div>
+                <div class="theme-stats">
+                    <span class="theme-progress">12/100</span>
+                </div>
+                <div class="theme-card-inner">
+                    <div class="theme-word">absorb</div>
+                    <div class="theme-type">v.</div>
+                    <div class="theme-options">
+                        <div class="theme-option">突然地</div>
+                        <div class="theme-option correct">吸收</div>
+                        <div class="theme-option">滥用</div>
+                        <div class="theme-option">学术的</div>
+                    </div>
+                </div>
+            </div>
+            <div class="theme-name">改良版C: 暖灰点缀</div>
+            <div class="theme-desc">header/stats添加暖灰调，温馨感</div>
+        </div>
+        
+        <!-- 改良版D -->
+        <div class="theme-card theme-d">
+            <div class="theme-preview">
+                <div class="theme-header">
+                    <span>abruptly 突然地</span>
+                    <span>☰</span>
+                </div>
+                <div class="theme-stats">
+                    <span class="theme-progress">12/100</span>
+                </div>
+                <div class="theme-card-inner">
+                    <div class="theme-word">absorb</div>
+                    <div class="theme-type">v.</div>
+                    <div class="theme-options">
+                        <div class="theme-option">突然地</div>
+                        <div class="theme-option correct">吸收</div>
+                        <div class="theme-option">滥用</div>
+                        <div class="theme-option">学术的</div>
+                    </div>
+                </div>
+            </div>
+            <div class="theme-name">改良版D: 微阴影</div>
+            <div class="theme-desc">单词卡片添加柔和阴影，立体感</div>
+        </div>
+        
+        <!-- 改良版E -->
+        <div class="theme-card theme-e">
+            <div class="theme-preview">
+                <div class="theme-header">
+                    <span>abruptly 突然地</span>
+                    <span>☰</span>
+                </div>
+                <div class="theme-stats">
+                    <span class="theme-progress">12/100</span>
+                </div>
+                <div class="theme-card-inner">
+                    <div class="theme-word">absorb</div>
+                    <div class="theme-type">v.</div>
+                    <div class="theme-options">
+                        <div class="theme-option">突然地</div>
+                        <div class="theme-option correct">吸收</div>
+                        <div class="theme-option">滥用</div>
+                        <div class="theme-option">学术的</div>
+                    </div>
+                </div>
+            </div>
+            <div class="theme-name">改良版E: 细线边框</div>
+            <div class="theme-desc">所有区域添加细线边框，精致感</div>
+        </div>
+        
+        <!-- 改良版F -->
+        <div class="theme-card theme-f">
+            <div class="theme-preview">
+                <div class="theme-header">
+                    <span>abruptly 突然地</span>
+                    <span>☰</span>
+                </div>
+                <div class="theme-stats">
+                    <span class="theme-progress">12/100</span>
+                </div>
+                <div class="theme-card-inner">
+                    <div class="theme-word">absorb</div>
+                    <div class="theme-type">v.</div>
+                    <div class="theme-options">
+                        <div class="theme-option">突然地</div>
+                        <div class="theme-option correct">吸收</div>
+                        <div class="theme-option">滥用</div>
+                        <div class="theme-option">学术的</div>
+                    </div>
+                </div>
+            </div>
+            <div class="theme-name">改良版F: 圆角加大</div>
+            <div class="theme-desc">所有圆角加大，更柔和圆润</div>
+        </div>
+        
+        <!-- 改良版G -->
+        <div class="theme-card theme-g">
+            <div class="theme-preview">
+                <div class="theme-header">
+                    <span>abruptly 突然地</span>
+                    <span>☰</span>
+                </div>
+                <div class="theme-stats">
+                    <span class="theme-progress">12/100</span>
+                </div>
+                <div class="theme-card-inner">
+                    <div class="theme-word">absorb</div>
+                    <div class="theme-type">v.</div>
+                    <div class="theme-options">
+                        <div class="theme-option">突然地</div>
+                        <div class="theme-option correct">吸收</div>
+                        <div class="theme-option">滥用</div>
+                        <div class="theme-option">学术的</div>
+                    </div>
+                </div>
+            </div>
+            <div class="theme-name">改良版G: 字体加深</div>
+            <div class="theme-desc">文字颜色加深，对比度更强</div>
+        </div>
+        
+        <!-- 改良版H -->
+        <div class="theme-card theme-h">
+            <div class="theme-preview">
+                <div class="theme-header">
+                    <span>abruptly 突然地</span>
+                    <span>☰</span>
+                </div>
+                <div class="theme-stats">
+                    <span class="theme-progress">12/100</span>
+                </div>
+                <div class="theme-card-inner">
+                    <div class="theme-word">absorb</div>
+                    <div class="theme-type">v.</div>
+                    <div class="theme-options">
+                        <div class="theme-option">突然地</div>
+                        <div class="theme-option correct">吸收</div>
+                        <div class="theme-option">滥用</div>
+                        <div class="theme-option">学术的</div>
+                    </div>
+                </div>
+            </div>
+            <div class="theme-name">改良版H: 背景微渐变</div>
+            <div class="theme-desc">背景从白到浅灰渐变，层次感</div>
+        </div>
+    </div>
+</body>
+</html>

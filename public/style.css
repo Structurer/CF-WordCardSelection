@@ -8,7 +8,7 @@
 
 body {
     font-family: -apple-system, BlMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+    background: #fefefe;
     height: 100vh;
     display: flex;
     flex-direction: column;
@@ -17,27 +17,34 @@ body {
     overflow: hidden;
     justify-content: flex-start;
     box-sizing: border-box;
+    /* 强制隐藏滚动条 */
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
 }
 
 html {
     overflow: hidden;
+    /* 强制隐藏滚动条 */
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
 }
 
+/* Chrome/Safari/Opera 隐藏滚动条 */
 ::-webkit-scrollbar {
     display: none;
+    width: 0;
+    height: 0;
 }
 
 .header {
     width: 100%;
     max-width: 400px;
     margin-bottom: 15px;
-    color: #333;
-    background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    color: #5a5a5a;
+    background: rgba(40,40,40,0.03);
+    border: 1px solid #e8e8e8;
     border-radius: 14px;
     padding: 12px 16px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
 }
 
 .header-row {
@@ -84,7 +91,8 @@ html {
 
 .last-word-type {
     display: inline-block;
-    background: rgba(0,0,0,0.1);
+    background: #f5f5f5;
+    border: 1px solid #e5e5e5;
     padding: 2px 8px;
     border-radius: 4px;
     font-size: 12px;
@@ -94,7 +102,7 @@ html {
 .settings-btn {
     background: transparent;
     border: none;
-    color: #333;
+    color: #5a5a5a;
     font-size: 28px;
     cursor: pointer;
     padding: 8px;
@@ -108,10 +116,11 @@ html {
     display: flex;
     justify-content: center;
     align-items: center;
-    background: rgba(0,0,0,0.05);
+    background: rgba(40,40,40,0.03);
+    border: 1px solid #e8e8e8;
     border-radius: 12px;
     padding: 16px 20px;
-    color: #333;
+    color: #5a5a5a;
     font-size: 16px;
     margin-top: 10px;
     position: relative;
@@ -144,9 +153,10 @@ html {
 
 .quiz-card {
     width: 100%;
-    background: white;
+    background: rgba(40,40,40,0.03);
+    border: 1px solid #e8e8e8;
     border-radius: 20px;
-    box-shadow: 0 20px 80px rgba(0,0,0,0.3);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.03);
     padding: 30px 25px;
     display: flex;
     flex-direction: column;
@@ -160,14 +170,15 @@ html {
 .word {
     font-size: 48px;
     font-weight: bold;
-    color: #333;
+    color: #0a0a0a;
     margin-bottom: 8px;
 }
 
 .word-type {
     font-size: 16px;
-    color: #666;
-    background: #f0f0f0;
+    color: #5a5a5a;
+    background: #f5f5f5;
+    border: 1px solid #e5e5e5;
     padding: 4px 12px;
     border-radius: 20px;
     display: inline-block;
@@ -211,11 +222,11 @@ html {
 .option-btn {
     width: 100%;
     padding: 18px 20px;
-    border: 2px solid #e0e0e0;
+    border: 1px solid #e8e8e8;
     border-radius: 14px;
     font-size: 18px;
-    color: #333;
-    background: white;
+    color: #2a2a2a;
+    background: rgba(40,40,40,0.03);
     cursor: pointer;
     transition: all 0.3s ease;
     text-align: left;
@@ -230,21 +241,21 @@ html {
 
 .option-btn:focus {
     outline: none;
-    border-color: #e0e0e0 !important;
-    background: white !important;
+    border-color: #e8e8e8 !important;
+    background: rgba(40,40,40,0.03) !important;
     box-shadow: none;
 }
 
 .option-btn:focus-visible {
     outline: none;
-    border-color: #e0e0e0;
-    background: white;
+    border-color: #e8e8e8;
+    background: rgba(40,40,40,0.03);
     box-shadow: none;
 }
 
 .option-btn:hover {
-    border-color: #999;
-    background: #f5f5f5;
+    border-color: #d5d5d5;
+    background: rgba(40,40,40,0.05);
 }
 
 .option-btn:active {
@@ -299,7 +310,7 @@ html {
 
 .empty-state {
     text-align: center;
-    color: #333;
+    color: #2a2a2a;
     padding: 40px 20px;
 }
 
@@ -322,21 +333,21 @@ html {
     display: block;
     margin: 25px auto 0;
     padding: 14px 32px;
-    background: #333;
+    background: #2a2a2a;
     color: white;
-    border: none;
+    border: 1px solid #d5d5d5;
     border-radius: 12px;
     font-size: 18px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
 }
 
 .restart-btn:hover {
-    background: #555;
+    background: #3a3a3a;
     transform: translateY(-2px);
-    box-shadow: 0 6px 25px rgba(0,0,0,0.25);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
 }
 
 .restart-btn:active {
@@ -362,12 +373,13 @@ html {
 }
 
 .modal {
-    background: white;
+    background: #ffffff;
+    border: 1px solid #d5d5d5;
     border-radius: 16px;
     width: 90%;
     max-width: 360px;
     padding: 24px;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
 }
 
 .modal-header {
@@ -380,14 +392,14 @@ html {
 .modal-title {
     font-size: 20px;
     font-weight: 600;
-    color: #333;
+    color: #2a2a2a;
 }
 
 .modal-close {
     background: none;
     border: none;
     font-size: 24px;
-    color: #999;
+    color: #5a5a5a;
     cursor: pointer;
     padding: 4px;
 }
@@ -398,7 +410,7 @@ html {
 
 .modal-label {
     font-size: 14px;
-    color: #666;
+    color: #5a5a5a;
     margin-bottom: 8px;
     display: block;
 }
@@ -406,18 +418,19 @@ html {
 .modal-input {
     width: 100%;
     padding: 12px;
-    border: 1px solid #ddd;
+    border: 1px solid #d5d5d5;
     border-radius: 8px;
     font-size: 16px;
+    background: #fefefe;
 }
 
 .modal-select {
     width: 100%;
     padding: 12px;
-    border: 1px solid #ddd;
+    border: 1px solid #d5d5d5;
     border-radius: 8px;
     font-size: 16px;
-    background: white;
+    background: #fefefe;
 }
 
 .modal-btn {
@@ -431,7 +444,7 @@ html {
 }
 
 .modal-btn-primary {
-    background: #333;
+    background: #2a2a2a;
     color: white;
 }
 

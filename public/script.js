@@ -92,7 +92,12 @@ function loadVocabulariesFromLocal() {
 
 async function loadData() {
     const spinner = document.getElementById('loading-spinner');
+    const quizCard = document.getElementById('quiz-card');
+    const emptyState = document.getElementById('empty-state');
+    
     spinner.classList.add('show');
+    quizCard.style.display = 'flex';
+    emptyState.classList.add('hidden');
     
     // 先从云端获取词汇表列表（确保 word_count 是最新的）
     try {
@@ -142,6 +147,9 @@ async function loadData() {
 }
 
 async function fetchFromCloud(spinner) {
+    const quizCard = document.getElementById('quiz-card');
+    const emptyState = document.getElementById('empty-state');
+    
     try {
         const res = await fetch('/api/vocabulary-progress?userId=' + encodeURIComponent(userId) + '&vocabulary_id=' + encodeURIComponent(vocabularyId));
         const data = await res.json();
@@ -182,12 +190,19 @@ async function fetchFromCloud(spinner) {
         showNextWord();
     } catch (err) {
         console.error('加载失败:', err);
-        // 只有在本地也没有数据时才使用默认数据
-        if (reviewWords.length === 0) {
+        // 即使失败也要尝试显示本地数据或默认数据
+        if (reviewWords.length === 0 && masteredWords.length === 0) {
             initDefaultData();
+        } else {
+            // 有部分数据，显示它们
+            updateStats();
+            updateLastWord();
+            showNextWord();
         }
     } finally {
         spinner.classList.remove('show');
+        quizCard.style.display = 'flex';
+        emptyState.classList.add('hidden');
     }
 }
 
@@ -308,11 +323,11 @@ function showNextWord() {
         btn.className = 'option-btn';
         btn.disabled = false;
         btn.blur(); // 移除 focus 状态
-        // 显式重置所有可能影响边框的样式
-        btn.style.outline = 'none';
-        btn.style.borderColor = '#e0e0e0';
-        btn.style.backgroundColor = 'white';
-        btn.style.color = '#333';
+        // 清除 inline style，让 CSS 样式生效
+        btn.style.outline = '';
+        btn.style.borderColor = '';
+        btn.style.backgroundColor = '';
+        btn.style.color = '';
     });
     
     isAnimating = false;
@@ -439,6 +454,36 @@ function closeModalOnOverlay(event) {
     }
 }
 
+// 显示加载动画（灰色框嵌套样式）
+function showLoadingAnimation() {
+    const quizCard = document.getElementById('quiz-card');
+    const emptyState = document.getElementById('empty-state');
+    const wordElement = document.getElementById('current-word');
+    const wordTypeElement = document.getElementById('current-word-type');
+    const optionButtons = ['option-0', 'option-1', 'option-2', 'option-3'];
+    const lastWordSection = document.getElementById('last-word-section');
+    
+    // 确保 quizCard 显示，emptyState 隐藏
+    quizCard.style.display = 'flex';
+    emptyState.classList.add('hidden');
+    
+    // 隐藏上一个单词区域
+    lastWordSection.classList.add('hidden');
+    
+    // 添加 placeholder 类显示加载动画
+    wordElement.classList.add('placeholder');
+    wordElement.textContent = '';
+    wordTypeElement.classList.add('placeholder');
+    wordTypeElement.textContent = '';
+    
+    optionButtons.forEach((id) => {
+        const btn = document.getElementById(id);
+        btn.classList.add('placeholder');
+        btn.textContent = '';
+        btn.disabled = true;
+    });
+}
+
 async function saveSettings() {
     const newUserId = document.getElementById('user-id-input').value.trim();
     const newVocabId = document.getElementById('vocabulary-select-modal').value;
@@ -460,13 +505,8 @@ async function saveSettings() {
     toggleSettings();
 
     if (changed) {
-        reviewWords = [];
-        masteredWords = [];
-        lastWord = null;
-        hasWrongSelection = false;
-        isAnimating = false;
-        
-        await loadData();
+        // 直接刷新页面，用新的词汇表ID和用户ID请求新数据
+        window.location.reload();
     }
 }
 
