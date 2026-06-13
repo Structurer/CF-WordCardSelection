@@ -34,15 +34,15 @@
         
         <div class="quiz-card" id="quiz-card">
             <div class="word-section">
-                <div class="word" id="current-word"></div>
-                <div class="word-type" id="current-word-type"></div>
+                <div class="word placeholder" id="current-word">word</div>
+                <div class="word-type placeholder" id="current-word-type">type</div>
             </div>
             
             <div class="options-container" id="options-container">
-                <button class="option-btn" id="option-0" onclick="selectOption(0)"></button>
-                <button class="option-btn" id="option-1" onclick="selectOption(1)"></button>
-                <button class="option-btn" id="option-2" onclick="selectOption(2)"></button>
-                <button class="option-btn" id="option-3" onclick="selectOption(3)"></button>
+                <button class="option-btn placeholder" id="option-0" onclick="selectOption(0)">________</button>
+                <button class="option-btn placeholder" id="option-1" onclick="selectOption(1)">________</button>
+                <button class="option-btn placeholder" id="option-2" onclick="selectOption(2)">________</button>
+                <button class="option-btn placeholder" id="option-3" onclick="selectOption(3)">________</button>
             </div>
         </div>
 
@@ -50,6 +50,7 @@
             <h2>🎉 恭喜！</h2>
             <p>你已经背完了所有单词！</p>
             <p>已牢记: <span id="final-mastered-count">0</span></p>
+            <button class="restart-btn" id="restart-btn" onclick="restartLearning()">重新学习</button>
         </div>
     </div>
 

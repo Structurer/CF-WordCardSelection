@@ -9,17 +9,119 @@ let currentWord = null;
 let currentOptions = [];
 let correctAnswerIndex = -1;
 let totalWords = 0;
-let hasWrongSelection = false; // 标记当前单词是否被选错过
+let hasWrongSelection = false;
 
 window.onload = loadData;
+
+// 本地存储 key
+function getLocalDataKey() {
+    return `vocabData_${vocabularyId}`;
+}
+
+function getLocalProgressKey() {
+    return `progressData_${userId}_${vocabularyId}`;
+}
+
+// 保存数据到本地
+function saveToLocal() {
+    const progressKey = getLocalProgressKey();
+    const progressData = {
+        reviewWords,
+        masteredWords,
+        lastWord,
+        totalWords,
+        savedAt: Date.now()
+    };
+    localStorage.setItem(progressKey, JSON.stringify(progressData));
+}
+
+// 从本地读取数据
+function loadFromLocal() {
+    const progressKey = getLocalProgressKey();
+    const dataStr = localStorage.getItem(progressKey);
+    if (dataStr) {
+        try {
+            const data = JSON.parse(dataStr);
+            return data;
+        } catch (e) {
+            console.error('解析本地数据失败:', e);
+            return null;
+        }
+    }
+    return null;
+}
+
+// 保存单词列表到本地
+function saveWordsToLocal(words) {
+    const dataKey = getLocalDataKey();
+    localStorage.setItem(dataKey, JSON.stringify(words));
+}
+
+// 从本地读取单词列表
+function loadWordsFromLocal() {
+    const dataKey = getLocalDataKey();
+    const dataStr = localStorage.getItem(dataKey);
+    if (dataStr) {
+        try {
+            return JSON.parse(dataStr);
+        } catch (e) {
+            console.error('解析本地单词数据失败:', e);
+            return null;
+        }
+    }
+    return null;
+}
+
+// 保存词汇表列表到本地
+function saveVocabulariesToLocal(vocabs) {
+    localStorage.setItem('vocabularies', JSON.stringify(vocabs));
+}
+
+// 从本地读取词汇表列表
+function loadVocabulariesFromLocal() {
+    const dataStr = localStorage.getItem('vocabularies');
+    if (dataStr) {
+        try {
+            return JSON.parse(dataStr);
+        } catch (e) {
+            return null;
+        }
+    }
+    return null;
+}
 
 async function loadData() {
     const spinner = document.getElementById('loading-spinner');
     spinner.classList.add('show');
     
+    // 优先从本地读取
+    const localProgress = loadFromLocal();
+    const localVocabs = loadVocabulariesFromLocal();
+    
+    if (localProgress && localVocabs) {
+        // 本地有数据，直接使用
+        reviewWords = localProgress.reviewWords || [];
+        masteredWords = localProgress.masteredWords || [];
+        lastWord = localProgress.lastWord || null;
+        totalWords = localProgress.totalWords || (reviewWords.length + masteredWords.length);
+        vocabularies = localVocabs;
+        
+        updateVocabSelectors();
+        updateStats();
+        updateLastWord();
+        showNextWord();
+        spinner.classList.remove('show');
+        
+        // 后台异步从云端拉取最新数据
+        syncFromCloud();
+        return;
+    }
+    
+    // 本地没有数据，从云端拉取
     try {
         const res = await fetch('/api/vocabulary-progress?userId=' + encodeURIComponent(userId) + '&vocabulary_id=' + encodeURIComponent(vocabularyId));
         const data = await res.json();
+        
         reviewWords = data.reviewWords || [];
         masteredWords = data.masteredWords || [];
         lastWord = data.lastWord || null;
@@ -32,6 +134,7 @@ async function loadData() {
         }
         if (data.vocabularies) {
             vocabularies = data.vocabularies;
+            saveVocabulariesToLocal(vocabularies);
             updateVocabSelectors();
         }
         
@@ -42,6 +145,9 @@ async function loadData() {
             totalWords = reviewWords.length + masteredWords.length;
         }
         
+        // 保存到本地
+        saveToLocal();
+        
         updateStats();
         updateLastWord();
         showNextWord();
@@ -50,6 +156,28 @@ async function loadData() {
         initDefaultData();
     } finally {
         spinner.classList.remove('show');
+    }
+}
+
+// 后台从云端同步数据
+async function syncFromCloud() {
+    try {
+        const res = await fetch('/api/vocabulary-progress?userId=' + encodeURIComponent(userId) + '&vocabulary_id=' + encodeURIComponent(vocabularyId));
+        const data = await res.json();
+        
+        if (data.vocabularies) {
+            vocabularies = data.vocabularies;
+            saveVocabulariesToLocal(vocabularies);
+            updateVocabSelectors();
+            
+            const vocab = vocabularies.find(v => String(v.id) === String(vocabularyId));
+            if (vocab && vocab.word_count) {
+                totalWords = vocab.word_count;
+                updateStats();
+            }
+        }
+    } catch (err) {
+        console.error('云端同步失败:', err);
     }
 }
 
@@ -76,7 +204,24 @@ function initDefaultData() {
     ];
     masteredWords = [];
     totalWords = reviewWords.length;
+    saveToLocal();
     updateStats();
+    showNextWord();
+}
+
+function restartLearning() {
+    // 将所有已牢记的单词移回记忆区
+    reviewWords = [...masteredWords, ...reviewWords];
+    masteredWords = [];
+    lastWord = null;
+    
+    // 更新统计和UI
+    updateStats();
+    updateLastWord();
+    saveToLocal();
+    saveDataBackground();
+    
+    // 显示下一个单词
     showNextWord();
 }
 
@@ -111,14 +256,18 @@ function showNextWord() {
     quizCard.style.display = 'flex';
     emptyState.classList.add('hidden');
     
-    // 重置选错标记
     hasWrongSelection = false;
     
     currentWord = reviewWords[0];
     generateOptions();
     
-    document.getElementById('current-word').textContent = currentWord.word;
-    document.getElementById('current-word-type').textContent = currentWord.word_type || '';
+    const wordElement = document.getElementById('current-word');
+    wordElement.textContent = currentWord.word;
+    wordElement.classList.remove('placeholder');
+    
+    const wordTypeElement = document.getElementById('current-word-type');
+    wordTypeElement.textContent = currentWord.word_type || '';
+    wordTypeElement.classList.remove('placeholder');
     
     const optionButtons = ['option-0', 'option-1', 'option-2', 'option-3'];
     optionButtons.forEach((id, index) => {
@@ -186,24 +335,21 @@ function selectOption(index) {
         lastWord = currentWord;
         updateLastWord();
         
-        // 根据是否选错过决定单词去向
         if (hasWrongSelection) {
-            // 选错过：移到队列末尾，进度不变
             const word = reviewWords.shift();
             reviewWords.push(word);
         } else {
-            // 第一次就选对：移到 masteredWords，进度+1
             masteredWords.unshift(reviewWords.shift());
         }
         
         updateStats();
-        saveDataBackground();
+        saveToLocal(); // 先保存到本地
+        saveDataBackground(); // 异步保存到云端
         
         setTimeout(() => {
             showNextWord();
         }, 400);
     } else {
-        // 选错：标记为选错，标红当前选项，禁用当前选项
         hasWrongSelection = true;
         selectedBtn.classList.add('incorrect');
         selectedBtn.disabled = true;
@@ -223,10 +369,10 @@ function saveDataBackground() {
         })
     }).then(res => {
         if (!res.ok) {
-            console.error('保存失败:', res.status);
+            console.error('云端保存失败:', res.status);
         }
     }).catch(err => {
-        console.error('保存失败:', err);
+        console.error('云端保存失败:', err);
     });
 }
 
@@ -274,11 +420,22 @@ async function saveSettings() {
     toggleSettings();
 
     if (changed) {
-        const container = document.getElementById('quiz-container');
-        container.innerHTML = '<div class="loading-spinner show" id="loading-spinner"><span></span><span></span><span></span></div><div class="quiz-card" id="quiz-card"><div class="word-section"><div class="word" id="current-word"></div><div class="word-type" id="current-word-type"></div></div><div class="options-container" id="options-container"><button class="option-btn" id="option-0" onclick="selectOption(0)"></button><button class="option-btn" id="option-1" onclick="selectOption(1)"></button><button class="option-btn" id="option-2" onclick="selectOption(2)"></button><button class="option-btn" id="option-3" onclick="selectOption(3)"></button></div></div><div class="empty-state hidden" id="empty-state"><h2>🎉 恭喜！</h2><p>你已经背完了所有单词！</p><p>已牢记: <span id="final-mastered-count">0</span></p></div>';
+        reviewWords = [];
+        masteredWords = [];
+        lastWord = null;
+        hasWrongSelection = false;
+        isAnimating = false;
         
         await loadData();
     }
+}
+
+// 清除本地缓存（调试用）
+function clearLocalCache() {
+    localStorage.removeItem(getLocalProgressKey());
+    localStorage.removeItem(getLocalDataKey());
+    localStorage.removeItem('vocabularies');
+    console.log('本地缓存已清除');
 }
 
 document.addEventListener('keydown', function(event) {
