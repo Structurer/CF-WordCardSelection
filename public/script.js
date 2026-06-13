@@ -9,6 +9,7 @@ let currentWord = null;
 let currentOptions = [];
 let correctAnswerIndex = -1;
 let totalWords = 0;
+let hasWrongSelection = false; // 标记当前单词是否被选错过
 
 window.onload = loadData;
 
@@ -110,6 +111,9 @@ function showNextWord() {
     quizCard.style.display = 'flex';
     emptyState.classList.add('hidden');
     
+    // 重置选错标记
+    hasWrongSelection = false;
+    
     currentWord = reviewWords[0];
     generateOptions();
     
@@ -182,7 +186,16 @@ function selectOption(index) {
         lastWord = currentWord;
         updateLastWord();
         
-        masteredWords.unshift(reviewWords.shift());
+        // 根据是否选错过决定单词去向
+        if (hasWrongSelection) {
+            // 选错过：移到队列末尾，进度不变
+            const word = reviewWords.shift();
+            reviewWords.push(word);
+        } else {
+            // 第一次就选对：移到 masteredWords，进度+1
+            masteredWords.unshift(reviewWords.shift());
+        }
+        
         updateStats();
         saveDataBackground();
         
@@ -190,16 +203,10 @@ function selectOption(index) {
             showNextWord();
         }, 1000);
     } else {
+        // 选错：标记为选错，标红当前选项，禁用当前选项
+        hasWrongSelection = true;
         selectedBtn.classList.add('incorrect');
         selectedBtn.disabled = true;
-        
-        const wrongWord = reviewWords.shift();
-        reviewWords.push(wrongWord);
-        saveDataBackground();
-        
-        setTimeout(() => {
-            showNextWord();
-        }, 1000);
     }
 }
 
