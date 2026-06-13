@@ -378,6 +378,8 @@ function selectOption(index) {
             reviewWords.push(word);
         } else {
             masteredWords.unshift(reviewWords.shift());
+            // 第一次答对，触发礼花效果
+            showConfetti();
         }
         
         updateStats();
@@ -489,3 +491,19 @@ document.addEventListener('keydown', function(event) {
         selectOption(3);
     }
 });
+
+// 显示礼花庆祝效果
+function showConfetti() {
+    const confettiEl = document.getElementById('confetti-effect');
+    if (confettiEl) {
+        // 移除之前的类，触发重绘
+        confettiEl.classList.remove('show');
+        void confettiEl.offsetWidth;
+        confettiEl.classList.add('show');
+        
+        // 动画结束后移除类
+        setTimeout(() => {
+            confettiEl.classList.remove('show');
+        }, 1000);
+    }
+}

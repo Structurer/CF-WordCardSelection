@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鼓励效果演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .demo-container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }
+        
+        .demo-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .demo-title {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+        
+        .progress-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f5f5f5;
+            padding: 12px 16px;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .progress-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .progress-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        /* ========== 效果1: 简单弹出 ========== */
+        .effect-simple {
+            position: absolute;
+            right: 80px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #4CAF50;
+            opacity: 0;
+            transform: scale(0.5);
+        }
+        
+        .effect-simple.show {
+            animation: simplePop 0.8s ease-out forwards;
+        }
+        
+        @keyframes simplePop {
+            0% { opacity: 0; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.3); }
+            100% { opacity: 0; transform: scale(1) translateY(-20px); }
+        }
+        
+        /* ========== 效果2: 彩虹渐变 ========== */
+        .effect-rainbow {
+            position: absolute;
+            right: 80px;
+            font-size: 24px;
+            font-weight: bold;
+            opacity: 0;
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #54a0ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .effect-rainbow.show {
+            animation: rainbowPop 1s ease-out forwards;
+        }
+        
+        @keyframes rainbowPop {
+            0% { opacity: 0; transform: scale(0.5) rotate(-10deg); }
+            30% { opacity: 1; transform: scale(1.4) rotate(5deg); }
+            60% { transform: scale(1.2) rotate(-3deg); }
+            100% { opacity: 0; transform: scale(1) translateY(-30px) rotate(0deg); }
+        }
+        
+        /* ========== 效果3: 星星爆炸 ========== */
+        .effect-stars {
+            position: absolute;
+            right: 80px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #FFD700;
+            opacity: 0;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+        }
+        
+        .effect-stars.show {
+            animation: starsPop 1.2s ease-out forwards;
+        }
+        
+        .effect-stars::before,
+        .effect-stars::after {
+            content: '✨';
+            position: absolute;
+            font-size: 16px;
+            opacity: 0;
+        }
+        
+        .effect-stars::before {
+            left: -25px;
+            top: -5px;
+        }
+        
+        .effect-stars::after {
+            right: -25px;
+            top: -5px;
+        }
+        
+        .effect-stars.show::before {
+            animation: starLeft 0.8s ease-out 0.1s forwards;
+        }
+        
+        .effect-stars.show::after {
+            animation: starRight 0.8s ease-out 0.1s forwards;
+        }
+        
+        @keyframes starsPop {
+            0% { opacity: 0; transform: scale(0) rotate(-180deg); }
+            50% { opacity: 1; transform: scale(1.5) rotate(10deg); }
+            70% { transform: scale(1.2) rotate(-5deg); }
+            100% { opacity: 0; transform: scale(1) translateY(-40px) rotate(0deg); }
+        }
+        
+        @keyframes starLeft {
+            0% { opacity: 0; transform: translateX(0) translateY(0) scale(0); }
+            50% { opacity: 1; }
+            100% { opacity: 0; transform: translateX(-20px) translateY(-20px) scale(1.5); }
+        }
+        
+        @keyframes starRight {
+            0% { opacity: 0; transform: translateX(0) translateY(0) scale(0); }
+            50% { opacity: 1; }
+            100% { opacity: 0; transform: translateX(20px) translateY(-20px) scale(1.5); }
+        }
+        
+        /* ========== 效果4: 弹跳+心形 ========== */
+        .effect-bounce {
+            position: absolute;
+            right: 80px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #e91e63;
+            opacity: 0;
+        }
+        
+        .effect-bounce.show {
+            animation: bouncePop 1.5s ease-out forwards;
+        }
+        
+        @keyframes bouncePop {
+            0% { opacity: 0; transform: scale(0) translateY(0); }
+            20% { opacity: 1; transform: scale(1.3) translateY(0); }
+            40% { transform: scale(0.9) translateY(-15px); }
+            60% { transform: scale(1.1) translateY(-25px); }
+            80% { opacity: 1; transform: scale(1) translateY(-35px); }
+            100% { opacity: 0; transform: translateY(-50px); }
+        }
+        
+        /* ========== 效果5: 打字机+闪光 ========== */
+        .effect-typewriter {
+            position: absolute;
+            right: 80px;
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00c853, #69f0ae, #00c853);
+            background-size: 200% 100%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            opacity: 0;
+        }
+        
+        .effect-typewriter.show {
+            animation: typewriterShine 1.5s ease-out forwards;
+        }
+        
+        @keyframes typewriterShine {
+            0% { opacity: 0; background-position: 200% 0; }
+            20% { opacity: 1; }
+            100% { opacity: 0; background-position: -200% 0; transform: translateY(-30px); }
+        }
+        
+        /* ========== 效果6: 火箭升空 ========== */
+        .effect-rocket {
+            position: absolute;
+            right: 60px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #FF5722;
+            opacity: 0;
+        }
+        
+        .effect-rocket.show {
+            animation: rocketFly 1.2s ease-out forwards;
+        }
+        
+        @keyframes rocketFly {
+            0% { opacity: 0; transform: translateY(0) scale(0.5); }
+            20% { opacity: 1; transform: translateY(0) scale(1.2); }
+            100% { opacity: 0; transform: translateY(-60px) scale(0.8); }
+        }
+        
+        .effect-rocket::after {
+            content: '🚀';
+            position: absolute;
+            left: -30px;
+            top: -5px;
+            font-size: 18px;
+        }
+        
+        /* ========== 效果7: 霓虹闪烁 ========== */
+        .effect-neon {
+            position: absolute;
+            right: 80px;
+            font-size: 26px;
+            font-weight: bold;
+            color: #fff;
+            opacity: 0;
+            text-shadow: 
+                0 0 5px #fff,
+                0 0 10px #fff,
+                0 0 20px #ff00de,
+                0 0 30px #ff00de,
+                0 0 40px #ff00de;
+        }
+        
+        .effect-neon.show {
+            animation: neonFlicker 1s ease-out forwards;
+        }
+        
+        @keyframes neonFlicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                opacity: 0;
+                text-shadow: 
+                    0 0 5px #fff,
+                    0 0 10px #fff,
+                    0 0 20px #ff00de,
+                    0 0 30px #ff00de,
+                    0 0 40px #ff00de;
+            }
+            20%, 24%, 55% {
+                opacity: 1;
+                text-shadow: none;
+            }
+            60% { opacity: 1; transform: scale(1.2); }
+            100% { opacity: 0; transform: translateY(-40px) scale(0.8); }
+        }
+        
+        /* ========== 效果8: 粒子爆炸 ========== */
+        .effect-particle {
+            position: absolute;
+            right: 80px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #2196F3;
+            opacity: 0;
+        }
+        
+        .effect-particle.show {
+            animation: particlePop 0.8s ease-out forwards;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            opacity: 0;
+        }
+        
+        .particle.p1 { background: #ff6b6b; }
+        .particle.p2 { background: #feca57; }
+        .particle.p3 { background: #48dbfb; }
+        .particle.p4 { background: #ff9ff3; }
+        .particle.p5 { background: #54a0ff; }
+        .particle.p6 { background: #5f27cd; }
+        
+        .effect-particle.show .particle {
+            animation: particleBurst 0.6s ease-out forwards;
+        }
+        
+        .effect-particle.show .p1 { animation-delay: 0s; }
+        .effect-particle.show .p2 { animation-delay: 0.05s; }
+        .effect-particle.show .p3 { animation-delay: 0.1s; }
+        .effect-particle.show .p4 { animation-delay: 0.15s; }
+        .effect-particle.show .p5 { animation-delay: 0.2s; }
+        .effect-particle.show .p6 { animation-delay: 0.25s; }
+        
+        @keyframes particlePop {
+            0% { opacity: 0; transform: scale(0); }
+            50% { opacity: 1; transform: scale(1.3); }
+            100% { opacity: 0; transform: scale(1) translateY(-30px); }
+        }
+        
+        @keyframes particleBurst {
+            0% { opacity: 1; transform: translate(0, 0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
+        }
+        
+        /* ========== 效果9: 连击计数 ========== */
+        .effect-combo {
+            position: absolute;
+            right: 60px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #FF9800;
+            opacity: 0;
+        }
+        
+        .effect-combo.show {
+            animation: comboPop 1s ease-out forwards;
+        }
+        
+        @keyframes comboPop {
+            0% { opacity: 0; transform: scale(0.5) rotate(-20deg); }
+            30% { opacity: 1; transform: scale(1.5) rotate(10deg); }
+            50% { transform: scale(1.2) rotate(-5deg); }
+            70% { transform: scale(1.3) rotate(3deg); }
+            100% { opacity: 0; transform: scale(1) translateY(-40px) rotate(0deg); }
+        }
+        
+        .effect-combo::before {
+            content: '🔥';
+            margin-right: 4px;
+        }
+        
+        /* ========== 效果10: 礼花 ========== */
+        .effect-confetti {
+            position: absolute;
+            right: 80px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #9C27B0;
+            opacity: 0;
+        }
+        
+        .effect-confetti.show {
+            animation: confettiPop 1s ease-out forwards;
+        }
+        
+        @keyframes confettiPop {
+            0% { opacity: 0; transform: scale(0) rotate(0deg); }
+            25% { opacity: 1; transform: scale(1.4) rotate(15deg); }
+            50% { transform: scale(1.1) rotate(-10deg); }
+            75% { transform: scale(1.2) rotate(5deg); }
+            100% { opacity: 0; transform: translateY(-50px) rotate(0deg); }
+        }
+        
+        .confetti-piece {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 2px;
+            opacity: 0;
+        }
+        
+        /* ========== 效果11: 渐变放大 ========== */
+        .effect-gradient {
+            position: absolute;
+            right: 80px;
+            font-size: 24px;
+            font-weight: bold;
+            opacity: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .effect-gradient.show {
+            animation: gradientPop 1s ease-out forwards;
+        }
+        
+        @keyframes gradientPop {
+            0% { opacity: 0; transform: scale(0.3); }
+            40% { opacity: 1; transform: scale(1.5); }
+            70% { transform: scale(0.9); }
+            100% { opacity: 0; transform: scale(1) translateY(-40px); }
+        }
+        
+        /* ========== 效果12: 3D翻转 ========== */
+        .effect-3d {
+            position: absolute;
+            right: 80px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #00BCD4;
+            opacity: 0;
+            perspective: 100px;
+        }
+        
+        .effect-3d.show {
+            animation: flip3D 1s ease-out forwards;
+        }
+        
+        @keyframes flip3D {
+            0% { opacity: 0; transform: rotateY(90deg) scale(0.5); }
+            40% { opacity: 1; transform: rotateY(-10deg) scale(1.3); }
+            60% { transform: rotateY(5deg) scale(1.1); }
+            80% { opacity: 1; transform: rotateY(0deg) scale(1); }
+            100% { opacity: 0; transform: translateY(-40px); }
+        }
+        
+        /* 按钮样式 */
+        .trigger-btn {
+            margin-top: 16px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .trigger-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .trigger-btn:active {
+            transform: translateY(0);
+        }
+        
+        /* 说明文字 */
+        .description {
+            font-size: 12px;
+            color: #999;
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎉 鼓励效果演示</h1>
+    <p style="text-align: center; color: rgba(255,255,255,0.8); margin-bottom: 30px;">点击按钮预览效果，选择你喜欢的样式</p>
+    
+    <div class="demo-container">
+        <!-- 效果1 -->
+        <div class="demo-card">
+            <div class="demo-title">效果1: 简单弹出</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-simple">+1</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-simple')">播放效果</button>
+            <p class="description">简洁明了，绿色+1向上飘出</p>
+        </div>
+        
+        <!-- 效果2 -->
+        <div class="demo-card">
+            <div class="demo-title">效果2: 彩虹渐变</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-rainbow">+1</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-rainbow')">播放效果</button>
+            <p class="description">彩虹色渐变，带旋转效果</p>
+        </div>
+        
+        <!-- 效果3 -->
+        <div class="demo-card">
+            <div class="demo-title">效果3: 星星爆炸 ✨</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-stars">+1</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-stars')">播放效果</button>
+            <p class="description">金色+1配星星闪烁，华丽感</p>
+        </div>
+        
+        <!-- 效果4 -->
+        <div class="demo-card">
+            <div class="demo-title">效果4: 弹跳心形</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-bounce">+1 ❤️</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-bounce')">播放效果</button>
+            <p class="description">粉色系，带心形弹跳效果</p>
+        </div>
+        
+        <!-- 效果5 -->
+        <div class="demo-card">
+            <div class="demo-title">效果5: 闪光渐变</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-typewriter">+1</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-typewriter')">播放效果</button>
+            <p class="description">绿色渐变闪光扫过效果</p>
+        </div>
+        
+        <!-- 效果6 -->
+        <div class="demo-card">
+            <div class="demo-title">效果6: 火箭升空 🚀</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-rocket">+1</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-rocket')">播放效果</button>
+            <p class="description">火箭配+1向上飞升</p>
+        </div>
+        
+        <!-- 效果7 -->
+        <div class="demo-card">
+            <div class="demo-title">效果7: 霓虹闪烁</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-neon">+1</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-neon')">播放效果</button>
+            <p class="description">霓虹灯闪烁效果，赛博朋克风</p>
+        </div>
+        
+        <!-- 效果8 -->
+        <div class="demo-card">
+            <div class="demo-title">效果8: 粒子爆炸</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-particle">
+                    +1
+                    <span class="particle p1" style="--tx: -30px; --ty: -25px;"></span>
+                    <span class="particle p2" style="--tx: 30px; --ty: -20px;"></span>
+                    <span class="particle p3" style="--tx: -20px; --ty: 20px;"></span>
+                    <span class="particle p4" style="--tx: 25px; --ty: 25px;"></span>
+                    <span class="particle p5" style="--tx: 0px; --ty: -35px;"></span>
+                    <span class="particle p6" style="--tx: 35px; --ty: 0px;"></span>
+                </span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-particle')">播放效果</button>
+            <p class="description">+1弹出时粒子四散</p>
+        </div>
+        
+        <!-- 效果9 -->
+        <div class="demo-card">
+            <div class="demo-title">效果9: 连击火焰</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-combo">+1</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-combo')">播放效果</button>
+            <p class="description">火焰+连击感，适合连续答对</p>
+        </div>
+        
+        <!-- 效果10 -->
+        <div class="demo-card">
+            <div class="demo-title">效果10: 礼花庆祝</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-confetti">+1 🎉</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-confetti')">播放效果</button>
+            <p class="description">紫色系配礼花，庆祝感</p>
+        </div>
+        
+        <!-- 效果11 -->
+        <div class="demo-card">
+            <div class="demo-title">效果11: 渐变放大</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-gradient">+1</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-gradient')">播放效果</button>
+            <p class="description">紫蓝渐变，放大后消失</p>
+        </div>
+        
+        <!-- 效果12 -->
+        <div class="demo-card">
+            <div class="demo-title">效果12: 3D翻转</div>
+            <div class="progress-box">
+                <span class="progress-label">已掌握</span>
+                <span class="progress-value">12/100</span>
+                <span class="effect-3d">+1</span>
+            </div>
+            <button class="trigger-btn" onclick="playEffect('effect-3d')">播放效果</button>
+            <p class="description">3D翻转进入，科技感</p>
+        </div>
+    </div>
+    
+    <script>
+        function playEffect(className) {
+            const element = document.querySelector('.' + className);
+            if (element) {
+                element.classList.remove('show');
+                // 触发重绘
+                void element.offsetWidth;
+                element.classList.add('show');
+                
+                // 动画结束后移除class
+                setTimeout(() => {
+                    element.classList.remove('show');
+                }, 1500);
+            }
+        }
+        
+        // 自动循环演示
+        let currentIndex = 0;
+        const effects = [
+            'effect-simple',
+            'effect-rainbow', 
+            'effect-stars',
+            'effect-bounce',
+            'effect-typewriter',
+            'effect-rocket',
+            'effect-neon',
+            'effect-particle',
+            'effect-combo',
+            'effect-confetti',
+            'effect-gradient',
+            'effect-3d'
+        ];
+        
+        // 页面加载后自动演示第一个效果
+        setTimeout(() => {
+            playEffect(effects[0]);
+        }, 500);
+    </script>
+</body>
+</html>
