@@ -20,6 +20,9 @@ async function handleGet(context) {
       phrases: row.phrases ? JSON.parse(row.phrases) : []
     }));
 
+    // 检查词汇表是否有单词数据
+    const vocabularyHasWords = wordList.length > 0;
+
     let reviewWordIndices = await env.DB.prepare(
       'SELECT key, value FROM kv_storage WHERE user_id = ? AND key = ?'
     ).bind(userId, 'reviewWordIndices_v' + requestedVocabularyId).first();
@@ -39,20 +42,24 @@ async function handleGet(context) {
     let reviewWords = [];
     let masteredWords = [];
 
+    // 如果词汇表没有单词数据，返回空数据
+    if (!vocabularyHasWords) {
+      return new Response(JSON.stringify({
+        userId,
+        vocabularyId: requestedVocabularyId,
+        vocabularies: [],
+        reviewWords: [],
+        masteredWords: [],
+        lastWord: null,
+        error: 'Vocabulary has no words'
+      }), {
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     if (!reviewWordIndices || !Array.isArray(reviewWordIndices) || reviewWordIndices.length === 0) {
-      if (wordList.length > 0) {
-        reviewWords = wordList;
-        masteredWords = [];
-      } else {
-        reviewWords = [
-          { word: 'abruptly', translation: '突然地', word_type: 'adv.', phrases: [] },
-          { word: 'absorb', translation: '吸收', word_type: 'v.', phrases: [] },
-          { word: 'abuse', translation: '滥用/虐待', word_type: 'v.', phrases: [] },
-          { word: 'academic', translation: '学术的', word_type: 'adj.', phrases: [] },
-          { word: 'accept', translation: '接受', word_type: 'v.', phrases: [] }
-        ];
-        masteredWords = [];
-      }
+      reviewWords = wordList;
+      masteredWords = [];
     } else {
       reviewWords = reviewWordIndices.map(index => wordList[index] || null).filter(Boolean);
       masteredWords = (masteredWordIndices || []).map(index => wordList[index] || null).filter(Boolean);

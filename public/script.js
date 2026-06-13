@@ -348,13 +348,25 @@ function generateOptions() {
         }
     });
     
+    console.log('generateOptions:', { allTranslationsCount: allTranslations.length, currentWord: currentWord?.word });
+    
     const correctTranslation = currentWord.translation;
     const wrongTranslations = allTranslations.filter(t => t !== correctTranslation);
+    
+    console.log('Options:', { correctTranslation, wrongTranslationsCount: wrongTranslations.length });
     
     const shuffledWrong = wrongTranslations.sort(() => Math.random() - 0.5);
     const selectedWrong = shuffledWrong.slice(0, 3);
     
     currentOptions = [...selectedWrong, correctTranslation];
+    
+    // 如果选项不足4个，复制一些选项来凑够4个
+    while (currentOptions.length < 4 && allTranslations.length > 0) {
+        const randomTranslation = allTranslations[Math.floor(Math.random() * allTranslations.length)];
+        if (!currentOptions.includes(randomTranslation)) {
+            currentOptions.push(randomTranslation);
+        }
+    }
     
     for (let i = currentOptions.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -362,6 +374,7 @@ function generateOptions() {
     }
     
     correctAnswerIndex = currentOptions.indexOf(correctTranslation);
+    console.log('Final options:', { currentOptions, correctAnswerIndex });
 }
 
 function selectOption(index) {
@@ -373,6 +386,8 @@ function selectOption(index) {
     if (selectedBtn.classList.contains('incorrect')) {
         return;
     }
+    
+    console.log('selectOption called:', { index, correctAnswerIndex, reviewWordsLength: reviewWords.length });
     
     if (index === correctAnswerIndex) {
         isAnimating = true;
@@ -397,11 +412,14 @@ function selectOption(index) {
             showConfetti();
         }
         
+        console.log('After shift:', { reviewWordsLength: reviewWords.length, masteredWordsLength: masteredWords.length });
+        
         updateStats();
         saveToLocal(); // 先保存到本地
         saveDataBackground(); // 异步保存到云端
         
         setTimeout(() => {
+            console.log('showNextWord called');
             showNextWord();
         }, 400);
     } else {
