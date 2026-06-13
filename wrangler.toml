@@ -1,0 +1,10 @@
+# Cloudflare Pages 项目配置
+name = "word-card-app"
+compatibility_date = "2026-05-22"
+pages_build_output_dir = "public"
+
+# D1 数据库绑定
+[[d1_databases]]
+binding = "DB"
+database_name = "word-vocabulary-db"
+database_id = "580c65fc-4702-4715-9ca8-a31442ff130c"

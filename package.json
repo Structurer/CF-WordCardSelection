@@ -1,0 +1,16 @@
+{
+  "name": "word-card-app",
+  "version": "1.0.0",
+  "description": "背单词应用 - 抖音式滑动学习",
+  "main": "index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "keywords": ["cloudflare", "workers", "kv"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.93.0"
+  }
+}
