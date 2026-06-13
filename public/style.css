@@ -233,7 +233,7 @@ html {
 }
 
 .option-btn:disabled {
-    cursor: not-allowed;
+    opacity: 0.7;
 }
 
 /* 正确答案 - 立即显示，无过渡 */
