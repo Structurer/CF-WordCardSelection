@@ -94,33 +94,63 @@ async function loadData() {
     const spinner = document.getElementById('loading-spinner');
     spinner.classList.add('show');
     
-    // 优先从本地读取
-    const localProgress = loadFromLocal();
-    const localVocabs = loadVocabulariesFromLocal();
+    // 先从云端获取词汇表列表（确保 word_count 是最新的）
+    try {
+        const vocabRes = await fetch('/api/vocabulary-progress?userId=' + encodeURIComponent(userId) + '&vocabulary_id=' + encodeURIComponent(vocabularyId));
+        const vocabData = await vocabRes.json();
+        
+        if (vocabData.vocabularies) {
+            vocabularies = vocabData.vocabularies;
+            saveVocabulariesToLocal(vocabularies);
+        }
+    } catch (e) {
+        // 如果云端获取失败，使用本地缓存的词汇表列表
+        vocabularies = loadVocabulariesFromLocal() || [];
+    }
     
-    if (localProgress && localVocabs) {
-        // 本地有数据，直接使用
+    // 从本地读取进度
+    const localProgress = loadFromLocal();
+    
+    if (localProgress) {
+        // 检查词汇表单词数量是否匹配
+        const vocab = vocabularies.find(v => String(v.id) === String(vocabularyId));
+        const dbWordCount = vocab ? vocab.word_count : 0;
+        const localWordCount = localProgress.totalWords || ((localProgress.reviewWords || []).length + (localProgress.masteredWords || []).length);
+        
+        // 如果数据库单词数与本地不一致，重新从云端获取单词列表
+        if (dbWordCount > 0 && dbWordCount !== localWordCount) {
+            await fetchFromCloud(spinner);
+            return;
+        }
+        
+        // 本地数据有效，直接使用
         reviewWords = localProgress.reviewWords || [];
         masteredWords = localProgress.masteredWords || [];
         lastWord = localProgress.lastWord || null;
-        totalWords = localProgress.totalWords || (reviewWords.length + masteredWords.length);
-        vocabularies = localVocabs;
+        totalWords = localWordCount;
         
         updateVocabSelectors();
         updateStats();
         updateLastWord();
         showNextWord();
         spinner.classList.remove('show');
-        
-        // 后台异步从云端拉取最新数据
-        syncFromCloud();
         return;
     }
     
     // 本地没有数据，从云端拉取
+    await fetchFromCloud(spinner);
+}
+
+async function fetchFromCloud(spinner) {
     try {
         const res = await fetch('/api/vocabulary-progress?userId=' + encodeURIComponent(userId) + '&vocabulary_id=' + encodeURIComponent(vocabularyId));
         const data = await res.json();
+        
+        if (data.error) {
+            console.error('云端返回错误:', data.error);
+            initDefaultData();
+            return;
+        }
         
         reviewWords = data.reviewWords || [];
         masteredWords = data.masteredWords || [];
@@ -145,7 +175,6 @@ async function loadData() {
             totalWords = reviewWords.length + masteredWords.length;
         }
         
-        // 保存到本地
         saveToLocal();
         
         updateStats();
@@ -153,7 +182,10 @@ async function loadData() {
         showNextWord();
     } catch (err) {
         console.error('加载失败:', err);
-        initDefaultData();
+        // 只有在本地也没有数据时才使用默认数据
+        if (reviewWords.length === 0) {
+            initDefaultData();
+        }
     } finally {
         spinner.classList.remove('show');
     }
@@ -275,6 +307,12 @@ function showNextWord() {
         btn.textContent = currentOptions[index];
         btn.className = 'option-btn';
         btn.disabled = false;
+        btn.blur(); // 移除 focus 状态
+        // 显式重置所有可能影响边框的样式
+        btn.style.outline = 'none';
+        btn.style.borderColor = '#e0e0e0';
+        btn.style.backgroundColor = 'white';
+        btn.style.color = '#333';
     });
     
     isAnimating = false;
