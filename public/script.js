@@ -201,7 +201,7 @@ function selectOption(index) {
         
         setTimeout(() => {
             showNextWord();
-        }, 1000);
+        }, 400);
     } else {
         // 选错：标记为选错，标红当前选项，禁用当前选项
         hasWrongSelection = true;
