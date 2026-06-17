@@ -409,11 +409,13 @@ function selectOption(index) {
             reviewWords.push(word);
         } else {
             masteredWords.unshift(reviewWords.shift());
+            // 第一次答对，立即播放礼花效果
+            showConfetti();
         }
         
         console.log('After shift:', { reviewWordsLength: reviewWords.length, masteredWordsLength: masteredWords.length });
         
-        // 400ms 后统一渲染（绿色持续显示这段时间）
+        // 500ms 后统一渲染（绿色持续显示这段时间）
         setTimeout(() => {
             console.log('showNextWord called');
             updateLastWord();   // 更新上一个单词显示
@@ -421,7 +423,7 @@ function selectOption(index) {
             showNextWord();     // 显示下一个单词
             saveToLocal();      // 保存到本地
             saveDataBackground(); // 异步保存到云端
-        }, 400);
+        }, 500);
     } else {
         hasWrongSelection = true;
         selectedBtn.classList.add('incorrect');
@@ -549,3 +551,17 @@ document.addEventListener('keydown', function(event) {
         selectOption(3);
     }
 });
+
+function showConfetti() {
+    const confettiEl = document.getElementById('confetti-effect');
+    if (confettiEl) {
+        confettiEl.classList.remove('show');
+        setTimeout(() => {
+            confettiEl.classList.add('show');
+        }, 50);
+        
+        setTimeout(() => {
+            confettiEl.classList.remove('show');
+        }, 1000);
+    }
+}
