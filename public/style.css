@@ -257,7 +257,13 @@ html {
     opacity: 0.7;
 }
 
-/* 正确答案 - 立即显示，无过渡 */
+@keyframes pulse-scale {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+/* 正确答案 - 立即显示颜色，带脉冲动画 */
 .option-btn.correct,
 .option-btn.correct:focus,
 .option-btn.correct:hover,
@@ -267,9 +273,10 @@ html {
     color: #166534 !important;
     transition: none !important;
     box-shadow: none !important;
+    animation: pulse-scale 0.2s ease-out;
 }
 
-/* 错误答案 - 立即显示，无过渡 */
+/* 错误答案 - 立即显示颜色，带脉冲动画 */
 .option-btn.incorrect,
 .option-btn.incorrect:focus,
 .option-btn.incorrect:hover,
@@ -279,6 +286,7 @@ html {
     color: #991b1b !important;
     transition: none !important;
     box-shadow: none !important;
+    animation: pulse-scale 0.2s ease-out;
 }
 
 .loading-spinner {
