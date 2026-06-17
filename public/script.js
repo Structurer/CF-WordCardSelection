@@ -392,6 +392,7 @@ function selectOption(index) {
     if (index === correctAnswerIndex) {
         isAnimating = true;
         
+        // 立即添加正确样式，颜色立刻变化
         optionButtons.forEach((id, i) => {
             const btn = document.getElementById(id);
             btn.disabled = true;
@@ -400,27 +401,26 @@ function selectOption(index) {
             }
         });
         
+        // 记录状态（同步完成）
         lastWord = currentWord;
-        updateLastWord();
         
         if (hasWrongSelection) {
             const word = reviewWords.shift();
             reviewWords.push(word);
         } else {
             masteredWords.unshift(reviewWords.shift());
-            // 第一次答对，触发礼花效果
-            showConfetti();
         }
         
         console.log('After shift:', { reviewWordsLength: reviewWords.length, masteredWordsLength: masteredWords.length });
         
-        updateStats();
-        saveToLocal(); // 先保存到本地
-        saveDataBackground(); // 异步保存到云端
-        
+        // 400ms 后统一渲染（绿色持续显示这段时间）
         setTimeout(() => {
             console.log('showNextWord called');
-            showNextWord();
+            updateLastWord();   // 更新上一个单词显示
+            updateStats();      // 更新进度
+            showNextWord();     // 显示下一个单词
+            saveToLocal();      // 保存到本地
+            saveDataBackground(); // 异步保存到云端
         }, 400);
     } else {
         hasWrongSelection = true;
@@ -539,29 +539,13 @@ function clearLocalCache() {
 document.addEventListener('keydown', function(event) {
     if (isAnimating) return;
     
-    if (event.key === '1' || event.key === 'a' || event.key === 'A') {
+    if (event.key === '1' || event.key === 'a' || event.key === 'A' || event.key === 'j' || event.key === 'J') {
         selectOption(0);
-    } else if (event.key === '2' || event.key === 'b' || event.key === 'B') {
+    } else if (event.key === '2' || event.key === 'b' || event.key === 'B' || event.key === 'k' || event.key === 'K') {
         selectOption(1);
-    } else if (event.key === '3' || event.key === 'c' || event.key === 'C') {
+    } else if (event.key === '3' || event.key === 'c' || event.key === 'C' || event.key === 'l' || event.key === 'L') {
         selectOption(2);
-    } else if (event.key === '4' || event.key === 'd' || event.key === 'D') {
+    } else if (event.key === '4' || event.key === 'd' || event.key === 'D' || event.key === ';') {
         selectOption(3);
     }
 });
-
-// 显示礼花庆祝效果
-function showConfetti() {
-    const confettiEl = document.getElementById('confetti-effect');
-    if (confettiEl) {
-        // 移除之前的类，触发重绘
-        confettiEl.classList.remove('show');
-        void confettiEl.offsetWidth;
-        confettiEl.classList.add('show');
-        
-        // 动画结束后移除类
-        setTimeout(() => {
-            confettiEl.classList.remove('show');
-        }, 1000);
-    }
-}

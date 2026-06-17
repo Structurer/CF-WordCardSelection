@@ -133,13 +133,6 @@ html {
     transform: translateX(-50%);
 }
 
-.confetti-effect {
-    position: absolute;
-    left: calc(50% + 50px);
-    top: 50%;
-    transform: translateY(-50%);
-}
-
 .container {
     width: 100%;
     max-width: 400px;
@@ -228,7 +221,6 @@ html {
     color: #2a2a2a;
     background: rgba(40,40,40,0.03);
     cursor: pointer;
-    transition: all 0.3s ease;
     text-align: left;
     user-select: none;
     -webkit-user-select: none;
@@ -259,7 +251,6 @@ html {
 }
 
 .option-btn:active {
-    transform: scale(0.98);
 }
 
 .option-btn:disabled {
@@ -340,18 +331,6 @@ html {
     font-size: 18px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-}
-
-.restart-btn:hover {
-    background: #3a3a3a;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-}
-
-.restart-btn:active {
-    transform: translateY(0);
 }
 
 .modal-overlay {
@@ -448,63 +427,3 @@ html {
     color: white;
 }
 
-/* ========== 礼花庆祝效果 ========== */
-.confetti-effect {
-    font-size: 18px;
-    font-weight: bold;
-    color: #9C27B0;
-    opacity: 0;
-}
-
-.confetti-effect.show {
-    animation: confettiPop 1s ease-out forwards;
-}
-
-@keyframes confettiPop {
-    0% { opacity: 0; transform: translateY(-50%) scale(0) rotate(0deg); }
-    25% { opacity: 1; transform: translateY(-50%) scale(1.4) rotate(15deg); }
-    50% { transform: translateY(-50%) scale(1.1) rotate(-10deg); }
-    75% { transform: translateY(-50%) scale(1.2) rotate(5deg); }
-    100% { opacity: 0; transform: translateY(-50%) translateY(-30px) scale(1) rotate(0deg); }
-}
-
-/* 礼花粒子 */
-.confetti-effect::before,
-.confetti-effect::after {
-    content: '';
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    border-radius: 2px;
-    opacity: 0;
-}
-
-.confetti-effect::before {
-    background: #ff6b6b;
-    left: -15px;
-    top: 5px;
-}
-
-.confetti-effect::after {
-    background: #48dbfb;
-    right: -15px;
-    top: 5px;
-}
-
-.confetti-effect.show::before {
-    animation: confettiLeft 0.6s ease-out 0.1s forwards;
-}
-
-.confetti-effect.show::after {
-    animation: confettiRight 0.6s ease-out 0.1s forwards;
-}
-
-@keyframes confettiLeft {
-    0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
-    100% { opacity: 0; transform: translate(-15px, -15px) scale(1.5) rotate(180deg); }
-}
-
-@keyframes confettiRight {
-    0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
-    100% { opacity: 0; transform: translate(15px, -15px) scale(1.5) rotate(-180deg); }
-}
