@@ -319,11 +319,10 @@ function showNextWord() {
     const optionButtons = ['option-0', 'option-1', 'option-2', 'option-3'];
     optionButtons.forEach((id, index) => {
         const btn = document.getElementById(id);
+        btn.blur();
         btn.textContent = currentOptions[index];
         btn.className = 'option-btn';
         btn.disabled = false;
-        btn.blur(); // 移除 focus 状态
-        // 清除 inline style，让 CSS 样式生效
         btn.style.outline = '';
         btn.style.borderColor = '';
         btn.style.backgroundColor = '';
@@ -415,7 +414,7 @@ function selectOption(index) {
         
         console.log('After shift:', { reviewWordsLength: reviewWords.length, masteredWordsLength: masteredWords.length });
         
-        // 500ms 后统一渲染（绿色持续显示这段时间）
+        // 600ms 后统一渲染（绿色持续显示这段时间）
         setTimeout(() => {
             console.log('showNextWord called');
             updateLastWord();   // 更新上一个单词显示
@@ -423,7 +422,7 @@ function selectOption(index) {
             showNextWord();     // 显示下一个单词
             saveToLocal();      // 保存到本地
             saveDataBackground(); // 异步保存到云端
-        }, 500);
+        }, 600);
     } else {
         hasWrongSelection = true;
         selectedBtn.classList.add('incorrect');

@@ -294,24 +294,12 @@ html {
     box-shadow: none;
 }
 
-.option-btn:focus {
-    outline: none;
-    border-color: #e8e8e8 !important;
-    background: rgba(40,40,40,0.03) !important;
-    box-shadow: none;
-}
-
+.option-btn:focus,
 .option-btn:focus-visible {
     outline: none;
-    border-color: #e8e8e8;
-    background: rgba(40,40,40,0.03);
-    box-shadow: none;
 }
 
-.option-btn:hover {
-    border-color: #d5d5d5;
-    background: rgba(40,40,40,0.05);
-}
+
 
 .option-btn:active {
 }
