@@ -314,6 +314,12 @@ html {
     100% { transform: scale(1); }
 }
 
+@keyframes pulse-scale-correct {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
 /* 正确答案 - 立即显示颜色，带脉冲动画 */
 .option-btn.correct,
 .option-btn.correct:focus,
@@ -324,7 +330,7 @@ html {
     color: #166534 !important;
     transition: none !important;
     box-shadow: none !important;
-    animation: pulse-scale 0.2s ease-out;
+    animation: pulse-scale-correct 0.2s ease-out;
 }
 
 /* 错误答案 - 立即显示颜色，带脉冲动画 */

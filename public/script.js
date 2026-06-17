@@ -11,6 +11,54 @@ let correctAnswerIndex = -1;
 let totalWords = 0;
 let hasWrongSelection = false;
 
+// 震动反馈
+function vibrate(pattern) {
+    if (navigator.vibrate) {
+        navigator.vibrate(pattern);
+    }
+}
+
+// 音效反馈
+let audioContext = null;
+
+function getAudioContext() {
+    if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioContext;
+}
+
+// 播放音调
+function playTone(frequency, duration) {
+    try {
+        const ctx = getAudioContext();
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        oscillator.frequency.value = frequency;
+        oscillator.type = 'sine';
+
+        const now = ctx.currentTime;
+        gainNode.gain.setValueAtTime(0.1, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, now + duration / 1000);
+
+        oscillator.start(now);
+        oscillator.stop(now + duration / 1000);
+    } catch (e) {
+        console.log('Audio play failed:', e);
+    }
+}
+
+// 答对音效：上升音阶 C5 -> E5 -> G5
+function playCorrectSound() {
+    setTimeout(() => playTone(523, 80), 0);
+    setTimeout(() => playTone(659, 80), 100);
+    setTimeout(() => playTone(784, 150), 200);
+}
+
 window.onload = loadData;
 
 // 本地存储 key
@@ -305,6 +353,8 @@ function showNextWord() {
     
     hasWrongSelection = false;
     
+    vibrate(20);  // 新单词：20ms 轻微震动
+    
     currentWord = reviewWords[0];
     generateOptions();
     
@@ -390,6 +440,7 @@ function selectOption(index) {
     
     if (index === correctAnswerIndex) {
         isAnimating = true;
+        playCorrectSound();  // 答对：播放上升音阶音效
         
         // 立即添加正确样式，颜色立刻变化
         optionButtons.forEach((id, i) => {
@@ -424,6 +475,7 @@ function selectOption(index) {
             saveDataBackground(); // 异步保存到云端
         }, 600);
     } else {
+        vibrate(40);  // 答错：40ms 震动警示
         hasWrongSelection = true;
         selectedBtn.classList.add('incorrect');
         selectedBtn.disabled = true;
