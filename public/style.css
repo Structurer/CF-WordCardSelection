@@ -308,10 +308,14 @@ html {
     opacity: 0.7;
 }
 
-@keyframes pulse-scale {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.05); }
-    100% { transform: scale(1); }
+@keyframes shake-horizontal {
+    0%, 100% { transform: translateX(0); }
+    15% { transform: translateX(-8px); }
+    30% { transform: translateX(8px); }
+    45% { transform: translateX(-6px); }
+    60% { transform: translateX(6px); }
+    75% { transform: translateX(-4px); }
+    90% { transform: translateX(4px); }
 }
 
 @keyframes pulse-scale-correct {
@@ -333,7 +337,7 @@ html {
     animation: pulse-scale-correct 0.2s ease-out;
 }
 
-/* 错误答案 - 立即显示颜色，带脉冲动画 */
+/* 错误答案 - 立即显示颜色，带左右晃动动画 */
 .option-btn.incorrect,
 .option-btn.incorrect:focus,
 .option-btn.incorrect:hover,
@@ -343,7 +347,7 @@ html {
     color: #991b1b !important;
     transition: none !important;
     box-shadow: none !important;
-    animation: pulse-scale 0.2s ease-out;
+    animation: shake-horizontal 0.4s ease-out;
 }
 
 .loading-spinner {
