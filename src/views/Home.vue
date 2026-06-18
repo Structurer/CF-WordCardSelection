@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useWordStore } from '@/stores/word'
@@ -64,6 +64,57 @@ const vibrate = (pattern: number | number[]) => {
   }
 }
 
+// 键盘快捷键映射
+const keyboardMap: Record<string, number> = {
+  '1': 0,
+  '2': 1,
+  '3': 2,
+  '4': 3,
+  'a': 0,
+  's': 1,
+  'd': 2,
+  'f': 3,
+  'j': 0,
+  'k': 1,
+  'l': 2,
+  ';': 3,
+}
+
+const handleKeydown = (e: KeyboardEvent) => {
+  // 如果正在加载、没有单词、或者选项已禁用，跳过
+  if (loading.value || !currentWord.value || disabledOptions.value.length === 0) {
+    return
+  }
+  
+  // 获取按键的小写形式
+  const key = e.key.toLowerCase()
+  
+  // 检查是否是有效的快捷键
+  if (key in keyboardMap) {
+    e.preventDefault()
+    const optionIndex = keyboardMap[key]
+    // 确保索引有效且选项可用
+    if (optionIndex < currentOptions.value.length && !disabledOptions.value[optionIndex]) {
+      selectOption(optionIndex)
+    }
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+  
+  if (!authStore.isLoggedIn()) {
+    router.push('/login')
+    return
+  }
+  
+  loadData()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+})
+
 const progress = computed(() => {
   return `${wordStore.masteredWords.length}/${wordStore.totalWords}`
 })
@@ -113,7 +164,7 @@ const showNextWord = () => {
   }
 
   hasWrongSelection.value = false
-  disabledOptions.value = []
+  disabledOptions.value = [false, false, false, false]
   correctOptionIndex.value = -1
   incorrectOptionIndices.value = []
   currentWord.value = wordStore.reviewWords[0]
@@ -219,15 +270,6 @@ const changeVocabulary = (event: Event) => {
 }
 
 watch(() => wordStore.vocabularyId, () => {
-  loadData()
-})
-
-onMounted(() => {
-  if (!authStore.isLoggedIn()) {
-    router.push('/login')
-    return
-  }
-  
   loadData()
 })
 </script>
@@ -635,12 +677,48 @@ onMounted(() => {
   display: block;
 }
 
-.modal-input, .modal-select {
+.modal-input {
   width: 100%;
   padding: 12px;
   border: 1px solid #d5d5d5;
   border-radius: 8px;
   font-size: 16px;
+}
+
+.modal-select {
+  width: 100%;
+  padding: 12px 40px 12px 12px;
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+  font-size: 16px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235a5a5a' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  color: #2a2a2a;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.modal-select:focus {
+  outline: none;
+  border-color: #2a2a2a;
+  box-shadow: 0 0 0 3px rgba(42, 42, 42, 0.1);
+}
+
+.modal-select:hover {
+  border-color: #a0a0a0;
+}
+
+.modal-select option {
+  padding: 10px;
+  font-size: 16px;
+  background: #fff;
+  color: #2a2a2a;
 }
 
 .modal-btn {

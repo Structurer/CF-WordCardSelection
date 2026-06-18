@@ -1,4 +1,4 @@
-﻿export async function onRequestGet(context) {
+﻿﻿export async function onRequestGet(context) {
   const { request, env } = context;
 
   try {
