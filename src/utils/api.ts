@@ -1,4 +1,4 @@
-﻿import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/stores/auth'
 
 const BASE_URL = ''
 
@@ -60,10 +60,7 @@ export async function getVocabularyProgress(vocabularyId: string) {
     masteredWords: { word: string; translation: string; word_type: string }[]
     lastWord: { word: string; translation: string; word_type: string } | null
     vocabularies: { id: number; name: string; display_name: string; word_count: number }[]
-  }>('/api/vocabulary-progress', {
-    method: 'GET',
-    headers: { 'X-Vocabulary-Id': vocabularyId }
-  })
+  }>(`/api/vocabulary-progress?vocabulary_id=${vocabularyId}`)
 }
 
 export async function saveVocabularyProgress(data: {

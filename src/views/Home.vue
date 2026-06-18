@@ -343,11 +343,15 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .last-word-english {
   font-size: 18px;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .last-word-chinese {
@@ -356,6 +360,7 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: 320px;
 }
 
 .last-word-type {
@@ -366,6 +371,7 @@ onMounted(() => {
   border-radius: 4px;
   font-size: 12px;
   margin-right: 8px;
+  flex-shrink: 0;
 }
 
 .settings-btn {
@@ -435,12 +441,14 @@ onMounted(() => {
 .loading-spinner {
   display: flex;
   gap: 12px;
+  justify-content: center;
+  padding: 40px 0;
 }
 
 .loading-spinner span {
   width: 12px;
   height: 12px;
-  background: #667eea;
+  background: #a0a0a0;
   border-radius: 50%;
   animation: bounce 1.4s infinite ease-in-out both;
 }
