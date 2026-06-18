@@ -1,11 +1,33 @@
-/**
+﻿/**
  * 获取学习数据 - 优化版：只保存索引，避免数据过大
  */
 async function handleGet(context) {
   const { request, env } = context;
-  const url = new URL(request.url);
 
-  const userId = url.searchParams.get('userId') || 'default_user';
+  const authHeader = request.headers.get('Authorization');
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  const token = authHeader.substring(7);
+
+  const kvResult = await env.DB.prepare(
+    'SELECT user_id FROM kv_storage WHERE key = ? AND value = ?'
+  ).bind('auth_token', token).first();
+
+  if (!kvResult) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  const userId = kvResult.user_id;
+
+  const url = new URL(request.url);
   const requestedVocabularyId = url.searchParams.get('vocabulary_id') || '1';
 
   try {
@@ -20,7 +42,6 @@ async function handleGet(context) {
       phrases: row.phrases ? JSON.parse(row.phrases) : []
     }));
 
-    // 检查词汇表是否有单词数据
     const vocabularyHasWords = wordList.length > 0;
 
     let reviewWordIndices = await env.DB.prepare(
@@ -42,7 +63,6 @@ async function handleGet(context) {
     let reviewWords = [];
     let masteredWords = [];
 
-    // 如果词汇表没有单词数据，返回空数据
     if (!vocabularyHasWords) {
       return new Response(JSON.stringify({
         userId,
@@ -119,9 +139,31 @@ async function handleGet(context) {
 async function handlePost(context) {
   const { request, env } = context;
 
+  const authHeader = request.headers.get('Authorization');
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  const token = authHeader.substring(7);
+
+  const kvResult = await env.DB.prepare(
+    'SELECT user_id FROM kv_storage WHERE key = ? AND value = ?'
+  ).bind('auth_token', token).first();
+
+  if (!kvResult) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  const userId = kvResult.user_id;
+
   try {
     const data = await request.json();
-    const userId = data.userId || 'default_user';
     const vocabularyId = data.vocabularyId || '1';
 
     const allWords = await env.DB.prepare(
@@ -181,10 +223,33 @@ async function handlePost(context) {
  */
 async function handleDelete(context) {
   const { request, env } = context;
+
+  const authHeader = request.headers.get('Authorization');
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  const token = authHeader.substring(7);
+
+  const kvResult = await env.DB.prepare(
+    'SELECT user_id FROM kv_storage WHERE key = ? AND value = ?'
+  ).bind('auth_token', token).first();
+
+  if (!kvResult) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  const userId = kvResult.user_id;
+
   const url = new URL(request.url);
 
   try {
-    const userId = url.searchParams.get('userId') || 'default_user';
     const vocabularyId = url.searchParams.get('vocabulary_id') || '1';
 
     const allWords = await env.DB.prepare(

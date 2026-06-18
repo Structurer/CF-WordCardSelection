@@ -1,0 +1,652 @@
+<script setup lang="ts">
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useWordStore } from '@/stores/word'
+import { getVocabularyProgress, saveVocabularyProgress } from '@/utils/api'
+
+const router = useRouter()
+const authStore = useAuthStore()
+const wordStore = useWordStore()
+
+const loading = ref(true)
+const isAnimating = ref(false)
+const currentWord = ref<{ word: string; translation: string; word_type: string } | null>(null)
+const currentOptions = ref<string[]>([])
+const correctAnswerIndex = ref(-1)
+const hasWrongSelection = ref(false)
+const showConfetti = ref(false)
+const disabledOptions = ref<boolean[]>([])
+const correctOptionIndex = ref<number>(-1)
+const incorrectOptionIndices = ref<number[]>([])
+
+let audioContext: AudioContext | null = null
+
+const getAudioContext = (): AudioContext => {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+  }
+  return audioContext
+}
+
+const playTone = (frequency: number, duration: number) => {
+  try {
+    const ctx = getAudioContext()
+    const oscillator = ctx.createOscillator()
+    const gainNode = ctx.createGain()
+
+    oscillator.connect(gainNode)
+    gainNode.connect(ctx.destination)
+
+    oscillator.frequency.value = frequency
+    oscillator.type = 'sine'
+
+    const now = ctx.currentTime
+    gainNode.gain.setValueAtTime(0.1, now)
+    gainNode.gain.exponentialRampToValueAtTime(0.01, now + duration / 1000)
+
+    oscillator.start(now)
+    oscillator.stop(now + duration / 1000)
+  } catch (e) {
+    console.log('Audio play failed:', e)
+  }
+}
+
+const playCorrectSound = () => {
+  setTimeout(() => playTone(523, 80), 0)
+  setTimeout(() => playTone(659, 80), 100)
+  setTimeout(() => playTone(784, 150), 200)
+}
+
+const vibrate = (pattern: number | number[]) => {
+  if ('vibrate' in navigator) {
+    navigator.vibrate(pattern)
+  }
+}
+
+const progress = computed(() => {
+  return `${wordStore.masteredWords.length}/${wordStore.totalWords}`
+})
+
+const masteredCount = computed(() => wordStore.masteredWords.length)
+
+const generateOptions = () => {
+  if (!currentWord.value) return
+
+  const allTranslations = new Set<string>()
+  
+  wordStore.reviewWords.forEach(w => {
+    if (w.translation) allTranslations.add(w.translation)
+  })
+  wordStore.masteredWords.forEach(w => {
+    if (w.translation) allTranslations.add(w.translation)
+  })
+
+  const correctTranslation = currentWord.value.translation
+  const wrongTranslations = Array.from(allTranslations).filter(t => t !== correctTranslation)
+  
+  const shuffledWrong = wrongTranslations.sort(() => Math.random() - 0.5)
+  const selectedWrong = shuffledWrong.slice(0, 3)
+  
+  let options = [...selectedWrong, correctTranslation]
+  
+  while (options.length < 4 && allTranslations.size > 0) {
+    const randomTranslation = Array.from(allTranslations)[Math.floor(Math.random() * allTranslations.size)]
+    if (!options.includes(randomTranslation)) {
+      options.push(randomTranslation)
+    }
+  }
+  
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[options[i], options[j]] = [options[j], options[i]]
+  }
+  
+  currentOptions.value = options
+  correctAnswerIndex.value = options.indexOf(correctTranslation)
+}
+
+const showNextWord = () => {
+  if (wordStore.reviewWords.length === 0) {
+    currentWord.value = null
+    return
+  }
+
+  hasWrongSelection.value = false
+  disabledOptions.value = []
+  correctOptionIndex.value = -1
+  incorrectOptionIndices.value = []
+  currentWord.value = wordStore.reviewWords[0]
+  generateOptions()
+}
+
+const selectOption = (index: number) => {
+  if (isAnimating.value) return
+  if (disabledOptions.value[index]) return
+
+  if (index === correctAnswerIndex.value) {
+    isAnimating.value = true
+    correctOptionIndex.value = index
+    
+    disabledOptions.value = currentOptions.value.map(() => true)
+
+    playCorrectSound()
+    
+    if (hasWrongSelection.value) {
+      wordStore.addToReview(currentWord.value!)
+    } else {
+      wordStore.addToMastered(currentWord.value!)
+      triggerConfetti()
+    }
+
+    setTimeout(() => {
+      updateStats()
+      showNextWord()
+      saveProgress()
+      isAnimating.value = false
+    }, 600)
+  } else {
+    hasWrongSelection.value = true
+    incorrectOptionIndices.value.push(index)
+    disabledOptions.value[index] = true
+    vibrate(40)
+  }
+}
+
+const triggerConfetti = () => {
+  showConfetti.value = true
+  setTimeout(() => {
+    showConfetti.value = false
+  }, 1000)
+}
+
+const updateStats = () => {}
+
+const saveProgress = async () => {
+  try {
+    await saveVocabularyProgress({
+      vocabularyId: wordStore.vocabularyId,
+      reviewWords: wordStore.reviewWords,
+      masteredWords: wordStore.masteredWords,
+      lastWord: wordStore.lastWord
+    })
+  } catch (e) {
+    console.error('Save failed:', e)
+  }
+}
+
+const loadData = async () => {
+  loading.value = true
+  
+  try {
+    const data = await getVocabularyProgress(wordStore.vocabularyId)
+    wordStore.reviewWords = data.reviewWords
+    wordStore.masteredWords = data.masteredWords
+    wordStore.lastWord = data.lastWord
+    wordStore.vocabularies = data.vocabularies
+    
+    showNextWord()
+  } catch (e) {
+    console.error('Load failed:', e)
+  } finally {
+    loading.value = false
+  }
+}
+
+const restartLearning = () => {
+  wordStore.resetProgress()
+  showNextWord()
+}
+
+const logout = () => {
+  authStore.logout()
+  router.push('/login')
+}
+
+const openSettings = () => {
+  document.getElementById('settings-modal')?.classList.add('show')
+}
+
+const closeSettings = () => {
+  document.getElementById('settings-modal')?.classList.remove('show')
+}
+
+const changeVocabulary = (event: Event) => {
+  const target = event.target as HTMLSelectElement
+  wordStore.setVocabularyId(target.value)
+  loadData()
+  closeSettings()
+}
+
+watch(() => wordStore.vocabularyId, () => {
+  loadData()
+})
+
+onMounted(() => {
+  if (!authStore.isLoggedIn()) {
+    router.push('/login')
+    return
+  }
+  
+  loadData()
+})
+</script>
+
+<template>
+  <div class="app-container">
+    <div class="header">
+      <div class="header-row">
+        <div v-if="wordStore.lastWord" class="last-word">
+          <div class="last-word-english">{{ wordStore.lastWord.word }}</div>
+          <div class="last-word-chinese">
+            <span class="last-word-type">{{ wordStore.lastWord.word_type }}</span>
+            {{ wordStore.lastWord.translation }}
+          </div>
+        </div>
+        <button class="settings-btn" @click="openSettings">☰</button>
+      </div>
+      <div class="stats">
+        <span class="progress-display">{{ progress }}</span>
+        <span class="confetti-effect" :class="{ show: showConfetti }">+1 🎉</span>
+      </div>
+    </div>
+
+    <div class="container">
+      <div v-if="loading" class="loading-spinner">
+        <span></span><span></span><span></span>
+      </div>
+
+      <div v-else-if="currentWord" class="quiz-card">
+        <div class="word-section">
+          <div class="word">{{ currentWord.word }}</div>
+          <div class="word-type">{{ currentWord.word_type }}</div>
+        </div>
+
+        <div class="options-container">
+          <button
+            v-for="(option, index) in currentOptions"
+            :key="index"
+            class="option-btn"
+            :class="{
+              correct: correctOptionIndex === index,
+              incorrect: incorrectOptionIndices.includes(index)
+            }"
+            :disabled="disabledOptions[index]"
+            @click="selectOption(index)"
+          >
+            {{ option }}
+          </button>
+        </div>
+      </div>
+
+      <div v-else class="empty-state">
+        <h2>🎉 恭喜！</h2>
+        <p>你已经背完了所有单词！</p>
+        <p>已牢记: {{ masteredCount }}</p>
+        <button class="restart-btn" @click="restartLearning">重新学习</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="settings-modal" @click.self="closeSettings">
+      <div class="modal">
+        <div class="modal-header">
+          <span class="modal-title">设置</span>
+          <button class="modal-close" @click="closeSettings">×</button>
+        </div>
+        <div class="modal-section">
+          <label class="modal-label">用户名</label>
+          <input type="text" class="modal-input" :value="authStore.user?.username || ''" disabled />
+        </div>
+        <div class="modal-section">
+          <label class="modal-label">词汇表</label>
+          <select class="modal-select" :value="wordStore.vocabularyId" @change="changeVocabulary">
+            <option v-for="vocab in wordStore.vocabularies" :key="vocab.id" :value="vocab.id">
+              {{ vocab.display_name }} ({{ vocab.word_count }})
+            </option>
+          </select>
+        </div>
+        <button class="modal-btn modal-btn-danger" @click="logout">退出登录</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.app-container {
+  min-height: 100vh;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.header {
+  width: 100%;
+  max-width: 400px;
+  margin-bottom: 15px;
+  color: #5a5a5a;
+  background: rgba(40,40,40,0.03);
+  border: 1px solid #e8e8e8;
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 50px;
+}
+
+.last-word {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.last-word-english {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.last-word-chinese {
+  font-size: 15px;
+  opacity: 0.9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.last-word-type {
+  display: inline-block;
+  background: #f5f5f5;
+  border: 1px solid #e5e5e5;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  margin-right: 8px;
+}
+
+.settings-btn {
+  background: transparent;
+  border: none;
+  color: #5a5a5a;
+  font-size: 28px;
+  cursor: pointer;
+  padding: 8px;
+  margin-left: auto;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(40,40,40,0.03);
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  padding: 16px 20px;
+  color: #5a5a5a;
+  font-size: 16px;
+  margin-top: 10px;
+  position: relative;
+}
+
+.progress-display {
+  font-weight: 600;
+}
+
+.mastered-count {
+  margin-left: 16px;
+  opacity: 0.8;
+}
+
+.confetti-effect {
+  position: absolute;
+  left: calc(50% + 80px);
+  font-size: 18px;
+  font-weight: bold;
+  color: #9C27B0;
+  opacity: 0;
+}
+
+.confetti-effect.show {
+  animation: confettiPop 1s ease-out forwards;
+}
+
+@keyframes confettiPop {
+  0% { opacity: 0; transform: scale(0) rotate(0deg); }
+  25% { opacity: 1; transform: scale(1.4) rotate(15deg); }
+  50% { transform: scale(1.1) rotate(-10deg); }
+  75% { transform: scale(1.2) rotate(5deg); }
+  100% { opacity: 0; transform: translateY(-30px) scale(1) rotate(0deg); }
+}
+
+.container {
+  width: 100%;
+  max-width: 400px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.loading-spinner {
+  display: flex;
+  gap: 12px;
+}
+
+.loading-spinner span {
+  width: 12px;
+  height: 12px;
+  background: #667eea;
+  border-radius: 50%;
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.loading-spinner span:nth-child(1) { animation-delay: -0.32s; }
+.loading-spinner span:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0); }
+  40% { transform: scale(1); }
+}
+
+.quiz-card {
+  width: 100%;
+  background: rgba(40,40,40,0.03);
+  border: 1px solid #e8e8e8;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+  padding: 30px 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.word-section {
+  text-align: center;
+}
+
+.word {
+  font-size: 48px;
+  font-weight: bold;
+  color: #0a0a0a;
+  margin-bottom: 8px;
+}
+
+.word-type {
+  font-size: 16px;
+  color: #5a5a5a;
+  background: #f5f5f5;
+  border: 1px solid #e5e5e5;
+  padding: 4px 12px;
+  border-radius: 20px;
+  display: inline-block;
+}
+
+.options-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.option-btn {
+  width: 100%;
+  padding: 18px 20px;
+  border: 1px solid #e8e8e8;
+  border-radius: 14px;
+  font-size: 18px;
+  color: #2a2a2a;
+  background: rgba(40,40,40,0.03);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+
+.option-btn:active {
+  transform: scale(0.98);
+}
+
+.option-btn.correct {
+  border-color: #4ade80 !important;
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  animation: pulseScale 0.2s ease-out;
+}
+
+.option-btn.incorrect {
+  border-color: #f87171 !important;
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  animation: shakeHorizontal 0.4s ease-out;
+}
+
+@keyframes pulseScale {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shakeHorizontal {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-8px); }
+  30% { transform: translateX(8px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+  90% { transform: translateX(4px); }
+}
+
+.empty-state {
+  text-align: center;
+  color: #2a2a2a;
+  padding: 40px 20px;
+}
+
+.empty-state h2 {
+  font-size: 32px;
+  margin-bottom: 20px;
+}
+
+.empty-state p {
+  font-size: 18px;
+  margin-bottom: 10px;
+  opacity: 0.9;
+}
+
+.restart-btn {
+  display: block;
+  margin: 25px auto 0;
+  padding: 14px 32px;
+  background: #2a2a2a;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+}
+
+.modal-overlay.show {
+  display: flex;
+}
+
+.modal {
+  background: white;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 360px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #2a2a2a;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #5a5a5a;
+  cursor: pointer;
+}
+
+.modal-section {
+  margin-bottom: 20px;
+}
+
+.modal-label {
+  font-size: 14px;
+  color: #5a5a5a;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.modal-input, .modal-select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.modal-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modal-btn-danger {
+  background: #f87171;
+  color: white;
+}
+</style>

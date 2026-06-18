@@ -1,16 +1,34 @@
 {
   "name": "word-card-app",
   "version": "1.0.0",
-  "description": "背单词应用 - 抖音式滑动学习",
-  "main": "index.js",
+  "description": "背单词应用 - Vue3 + Cloudflare",
+  "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "dev": "vite",
+    "build": "vue-tsc && vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy"
   },
-  "keywords": ["cloudflare", "workers", "kv"],
+  "keywords": [
+    "cloudflare",
+    "workers",
+    "kv",
+    "vue",
+    "vocabulary"
+  ],
   "author": "",
   "license": "MIT",
+  "dependencies": {
+    "pinia": "^2.1.7",
+    "vue": "^3.4.21",
+    "vue-router": "^4.3.0"
+  },
   "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@vitejs/plugin-vue": "^6.0.7",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.0",
+    "vue-tsc": "^2.0.16",
     "wrangler": "^4.93.0"
   }
 }

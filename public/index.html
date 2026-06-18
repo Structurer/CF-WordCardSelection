@@ -1,80 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>背单词 - 选择学习</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>背单词 - 选择学习</title>
 </head>
 <body>
-    <div class="header">
-        <div class="header-row">
-            <div class="last-word hidden" id="last-word-section">
-                <div class="last-word-content">
-                    <div class="last-word-english" id="last-word-english">abruptly</div>
-                    <div class="last-word-chinese">
-                        <span class="last-word-type" id="last-word-type">adv.</span>
-                        <span id="last-word-chinese-text">突然地</span>
-                    </div>
-                </div>
-            </div>
-            <button class="settings-btn" id="settings-btn" onclick="toggleSettings()">☰</button>
-        </div>
-        <div class="stats">
-            <span id="progress-display">0/0</span>
-            <span class="confetti-effect" id="confetti-effect">+1 🎉</span>
-        </div>
-    </div>
-
-    <div class="container" id="quiz-container">
-        <div class="loading-spinner" id="loading-spinner">
-            <span></span>
-            <span></span>
-            <span></span>
-        </div>
-        
-        <div class="quiz-card" id="quiz-card">
-            <div class="word-section">
-                <div class="word placeholder" id="current-word">word</div>
-                <div class="word-type placeholder" id="current-word-type">type</div>
-            </div>
-            
-            <div class="options-container" id="options-container">
-                <button class="option-btn placeholder" id="option-0" onclick="selectOption(0)">________</button>
-                <button class="option-btn placeholder" id="option-1" onclick="selectOption(1)">________</button>
-                <button class="option-btn placeholder" id="option-2" onclick="selectOption(2)">________</button>
-                <button class="option-btn placeholder" id="option-3" onclick="selectOption(3)">________</button>
-            </div>
-        </div>
-
-        <div class="empty-state hidden" id="empty-state">
-            <h2>🎉 恭喜！</h2>
-            <p>你已经背完了所有单词！</p>
-            <p>已牢记: <span id="final-mastered-count">0</span></p>
-            <button class="restart-btn" id="restart-btn" onclick="restartLearning()">重新学习</button>
-        </div>
-    </div>
-
-    <div class="modal-overlay" id="settings-modal" onclick="closeModalOnOverlay(event)">
-        <div class="modal">
-            <div class="modal-header">
-                <span class="modal-title">设置</span>
-                <button class="modal-close" onclick="toggleSettings()">×</button>
-            </div>
-            <div class="modal-section">
-                <label class="modal-label">用户ID</label>
-                <input type="text" class="modal-input" id="user-id-input" placeholder="输入用户ID">
-            </div>
-            <div class="modal-section">
-                <label class="modal-label">词汇表</label>
-                <select class="modal-select" id="vocabulary-select-modal">
-                    <option value="default">默认词汇表</option>
-                </select>
-            </div>
-            <button class="modal-btn modal-btn-primary" onclick="saveSettings()">保存</button>
-        </div>
-    </div>
-
-    <script src="script.js"></script>
+  <div id="app"></div>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

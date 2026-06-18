@@ -40,3 +40,15 @@ CREATE TABLE IF NOT EXISTS kv_storage (
 CREATE INDEX IF NOT EXISTS idx_kv_user_id ON kv_storage(user_id);
 CREATE INDEX IF NOT EXISTS idx_kv_key ON kv_storage(key);
 
+-- 用户表
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 创建用户名索引
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+

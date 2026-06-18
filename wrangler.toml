@@ -1,7 +1,7 @@
 # Cloudflare Pages 项目配置
 name = "word-card-selection"
 compatibility_date = "2026-05-22"
-pages_build_output_dir = "public"
+pages_build_output_dir = "dist"
 
 # D1 数据库绑定
 [[d1_databases]]
