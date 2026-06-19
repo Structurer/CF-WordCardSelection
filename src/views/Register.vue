@@ -252,4 +252,11 @@ onMounted(() => {
 .register-link:hover {
   text-decoration: underline;
 }
+
+.turnstile-container {
+  min-height: 70px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
 </style>
