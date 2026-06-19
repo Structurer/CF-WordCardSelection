@@ -14,14 +14,47 @@ function generateToken(length = 32) {
   return result;
 }
 
+async function verifyTurnstile(token, secret) {
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: secret,
+        response: token
+      })
+    });
+    const data = await response.json();
+    return data.success;
+  } catch (err) {
+    console.error('Turnstile verification failed:', err);
+    return false;
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    const { username, password } = await request.json();
+    const { username, password, captchaToken } = await request.json();
 
     if (!username || !password) {
       return new Response(JSON.stringify({ error: '用户名和密码不能为空' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    if (!captchaToken) {
+      return new Response(JSON.stringify({ error: '请完成人机验证' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    const isHuman = await verifyTurnstile(captchaToken, env.TURNSTILE_SECRET);
+    if (!isHuman) {
+      return new Response(JSON.stringify({ error: '人机验证失败，请重试' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' }
       });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { login } from '@/utils/api'
@@ -18,6 +18,12 @@ const handleLogin = async () => {
     return
   }
 
+  const captchaToken = (window as unknown as { turnstile: { getResponse: () => string } }).turnstile?.getResponse()
+  if (!captchaToken) {
+    error.value = '请完成人机验证'
+    return
+  }
+
   loading.value = true
   error.value = ''
 
@@ -25,12 +31,13 @@ const handleLogin = async () => {
   localStorage.setItem('needVibrate', 'true')
 
   try {
-    const response = await login(username.value, password.value)
+    const response = await login(username.value, password.value, captchaToken)
     authStore.login(response.token, response.user)
     router.push('/')
   } catch (e) {
     error.value = e instanceof Error ? e.message : '登录失败'
     localStorage.removeItem('needVibrate')
+    ;(window as unknown as { turnstile: { reset: () => void } }).turnstile?.reset()
   } finally {
     loading.value = false
   }
@@ -39,6 +46,34 @@ const handleLogin = async () => {
 const goToRegister = () => {
   router.push('/register')
 }
+
+onMounted(() => {
+  const loadTurnstile = () => {
+    const turnstile = (window as unknown as { turnstile: { render: (id: string, options: { sitekey: string }) => void } }).turnstile
+    if (turnstile) {
+      turnstile.render('#cf-turnstile', {
+        sitekey: '0x4AAAAAADnoPZEpcSiYjlDy'
+      })
+    } else {
+      const script = document.createElement('script')
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
+      script.async = true
+      script.defer = true
+      script.onload = () => {
+        ;(window as unknown as { turnstile: { render: (id: string, options: { sitekey: string }) => void } }).turnstile?.render('#cf-turnstile', {
+          sitekey: '0x4AAAAAADnoPZEpcSiYjlDy'
+        })
+      }
+      document.head.appendChild(script)
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadTurnstile)
+  } else {
+    loadTurnstile()
+  }
+})
 </script>
 
 <template>
@@ -67,6 +102,10 @@ const goToRegister = () => {
           placeholder="请输入密码"
           @keyup.enter="handleLogin"
         />
+      </div>
+
+      <div class="form-group">
+        <div id="cf-turnstile" class="turnstile-container"></div>
       </div>
 
       <div v-if="error" class="error-message">{{ error }}</div>

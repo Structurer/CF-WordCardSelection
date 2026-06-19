@@ -1,15 +1,33 @@
-﻿﻿﻿﻿async function hashPassword(password) {
+﻿async function hashPassword(password) {
   const encoder = new TextEncoder();
   const data = encoder.encode(password);
   const hash = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+async function verifyTurnstile(token, secret) {
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: secret,
+        response: token
+      })
+    });
+    const data = await response.json();
+    return data.success;
+  } catch (err) {
+    console.error('Turnstile verification failed:', err);
+    return false;
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
-    const { username, password } = await request.json();
+    const { username, password, captchaToken } = await request.json();
 
     if (!username || !password) {
       return new Response(JSON.stringify({ success: false, message: '用户名和密码不能为空' }), {
@@ -20,6 +38,21 @@ export async function onRequestPost(context) {
 
     if (password.length < 6) {
       return new Response(JSON.stringify({ success: false, message: '密码长度至少6位' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    if (!captchaToken) {
+      return new Response(JSON.stringify({ success: false, message: '请完成人机验证' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    const isHuman = await verifyTurnstile(captchaToken, env.TURNSTILE_SECRET);
+    if (!isHuman) {
+      return new Response(JSON.stringify({ success: false, message: '人机验证失败，请重试' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' }
       });

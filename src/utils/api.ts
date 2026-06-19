@@ -36,17 +36,17 @@ export async function apiRequest<T>(
   return response.json() as Promise<T>
 }
 
-export async function login(username: string, password: string) {
+export async function login(username: string, password: string, captchaToken: string) {
   return apiRequest<{ token: string; user: { id: number; username: string } }>('/api/auth/login', {
     method: 'POST',
-    body: { username, password }
+    body: { username, password, captchaToken }
   })
 }
 
-export async function register(username: string, password: string) {
+export async function register(username: string, password: string, captchaToken: string) {
   return apiRequest<{ success: boolean; message: string }>('/api/auth/register', {
     method: 'POST',
-    body: { username, password }
+    body: { username, password, captchaToken }
   })
 }
 
