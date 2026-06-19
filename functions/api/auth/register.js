@@ -1,8 +1,31 @@
-﻿async function hashPassword(password) {
+// 生成随机盐值
+function generateSalt(length = 16) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
+// 加盐哈希密码，返回格式: salt:hash
+async function hashPassword(password) {
+  const salt = generateSalt();
   const encoder = new TextEncoder();
-  const data = encoder.encode(password);
+  const data = encoder.encode(salt + password);
   const hash = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+  const hashStr = Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return `${salt}:${hashStr}`;
+}
+
+// 验证用户名格式：3-20位，只允许字母、数字、下划线
+function validateUsername(username) {
+  if (!username) return { valid: false, message: '用户名不能为空' };
+  if (username.length < 3) return { valid: false, message: '用户名长度至少3位' };
+  if (username.length > 20) return { valid: false, message: '用户名长度最多20位' };
+  const pattern = /^[a-zA-Z0-9_]+$/;
+  if (!pattern.test(username)) return { valid: false, message: '用户名只能包含字母、数字、下划线' };
+  return { valid: true };
 }
 
 async function verifyTurnstile(token, secret) {
@@ -29,14 +52,17 @@ export async function onRequestPost(context) {
   try {
     const { username, password, captchaToken } = await request.json();
 
-    if (!username || !password) {
-      return new Response(JSON.stringify({ success: false, message: '用户名和密码不能为空' }), {
+    // 验证用户名格式
+    const usernameValidation = validateUsername(username);
+    if (!usernameValidation.valid) {
+      return new Response(JSON.stringify({ success: false, message: usernameValidation.message }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' }
       });
     }
 
-    if (password.length < 6) {
+    // 验证密码长度
+    if (!password || password.length < 6) {
       return new Response(JSON.stringify({ success: false, message: '密码长度至少6位' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' }
@@ -66,7 +92,7 @@ export async function onRequestPost(context) {
       ).bind(username, passwordHash).run();
     } catch (err) {
       if (err.message.includes('UNIQUE constraint failed')) {
-        return new Response(JSON.stringify({ success: false, message: '用户名已存在' }), {
+        return new Response(JSON.stringify({ success: false, message: '用户名已被注册，请更换用户名' }), {
           status: 400,
           headers: { 'Content-Type': 'application/json' }
         });

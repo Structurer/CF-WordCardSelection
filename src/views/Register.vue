@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { register } from '@/utils/api'
 
@@ -11,6 +11,27 @@ const confirmPassword = ref('')
 const error = ref('')
 const success = ref('')
 const loading = ref(false)
+
+// 实时验证
+const usernameError = computed(() => {
+  if (!username.value) return ''
+  if (username.value.length < 3) return '用户名长度至少3位'
+  if (username.value.length > 20) return '用户名长度最多20位'
+  if (!/^[a-zA-Z0-9_]+$/.test(username.value)) return '用户名只能包含字母、数字、下划线'
+  return ''
+})
+
+const passwordError = computed(() => {
+  if (!password.value) return ''
+  if (password.value.length < 6) return '密码长度至少6位'
+  return ''
+})
+
+const confirmPasswordError = computed(() => {
+  if (!confirmPassword.value) return ''
+  if (confirmPassword.value !== password.value) return '两次密码不一致'
+  return ''
+})
 
 const handleRegister = async () => {
   if (!username.value || !password.value) {
@@ -105,6 +126,7 @@ onMounted(() => {
           placeholder="请输入用户名"
           @keyup.enter="handleRegister"
         />
+        <div class="form-hint">{{ usernameError }}</div>
       </div>
 
       <div class="form-group">
@@ -113,9 +135,10 @@ onMounted(() => {
           v-model="password"
           type="password"
           class="form-input"
-          placeholder="请输入密码（至少6位）"
+          placeholder="请输入密码"
           @keyup.enter="handleRegister"
         />
+        <div class="form-hint">{{ passwordError }}</div>
       </div>
 
       <div class="form-group">
@@ -127,14 +150,17 @@ onMounted(() => {
           placeholder="请再次输入密码"
           @keyup.enter="handleRegister"
         />
+        <div class="form-hint">{{ confirmPasswordError }}</div>
       </div>
 
       <div class="form-group">
         <div id="cf-turnstile" class="turnstile-container"></div>
       </div>
 
-      <div v-if="error" class="error-message">{{ error }}</div>
-      <div v-if="success" class="success-message">{{ success }}</div>
+      <div class="error-placeholder">
+        <span v-if="error" class="error-message">{{ error }}</span>
+        <span v-else-if="success" class="success-message">{{ success }}</span>
+      </div>
 
       <button class="login-btn" :disabled="loading" @click="handleRegister">
         {{ loading ? '注册中...' : '注册' }}
@@ -205,17 +231,29 @@ onMounted(() => {
   border-color: #2a2a2a;
 }
 
+.form-hint {
+  font-size: 12px;
+  color: #f87171;
+  margin-top: 4px;
+  min-height: 16px;
+}
+
+.error-placeholder {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .error-message {
   color: #f87171;
   font-size: 14px;
-  margin-bottom: 16px;
   text-align: center;
 }
 
 .success-message {
   color: #4ade80;
   font-size: 14px;
-  margin-bottom: 16px;
   text-align: center;
 }
 

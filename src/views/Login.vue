@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { login } from '@/utils/api'
@@ -11,6 +11,21 @@ const username = ref('')
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
+
+// 实时验证
+const usernameError = computed(() => {
+  if (username.value && !/^[a-zA-Z0-9_]{3,20}$/.test(username.value)) {
+    return '用户名只能包含字母、数字、下划线，长度3-20位'
+  }
+  return ''
+})
+
+const passwordError = computed(() => {
+  if (password.value && password.value.length < 6) {
+    return '密码长度至少6位'
+  }
+  return ''
+})
 
 const handleLogin = async () => {
   if (!username.value || !password.value) {
@@ -91,6 +106,7 @@ onMounted(() => {
           placeholder="请输入用户名"
           @keyup.enter="handleLogin"
         />
+        <div class="form-hint">{{ usernameError }}</div>
       </div>
 
       <div class="form-group">
@@ -102,13 +118,16 @@ onMounted(() => {
           placeholder="请输入密码"
           @keyup.enter="handleLogin"
         />
+        <div class="form-hint">{{ passwordError }}</div>
       </div>
 
       <div class="form-group">
         <div id="cf-turnstile" class="turnstile-container"></div>
       </div>
 
-      <div v-if="error" class="error-message">{{ error }}</div>
+      <div class="error-placeholder">
+        <span v-if="error" class="error-message">{{ error }}</span>
+      </div>
 
       <button class="login-btn" :disabled="loading" @click="handleLogin">
         {{ loading ? '登录中...' : '登录' }}
@@ -179,10 +198,23 @@ onMounted(() => {
   border-color: #2a2a2a;
 }
 
+.form-hint {
+  font-size: 12px;
+  color: #f87171;
+  margin-top: 4px;
+  min-height: 16px;
+}
+
+.error-placeholder {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .error-message {
   color: #f87171;
   font-size: 14px;
-  margin-bottom: 16px;
   text-align: center;
 }
 

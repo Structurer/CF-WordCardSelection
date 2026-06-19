@@ -1,8 +1,21 @@
-﻿﻿﻿﻿async function hashPassword(password) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+﻿﻿﻿// 验证加盐哈希密码
+async function verifyPassword(password, storedHash) {
+  // 检查是否是新的加盐格式 (salt:hash)
+  if (storedHash.includes(':')) {
+    const [salt, hash] = storedHash.split(':');
+    const encoder = new TextEncoder();
+    const data = encoder.encode(salt + password);
+    const computedHash = await crypto.subtle.digest('SHA-256', data);
+    const hashStr = Array.from(new Uint8Array(computedHash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    return hashStr === hash;
+  } else {
+    // 兼容旧的无盐格式（直接 SHA-256）
+    const encoder = new TextEncoder();
+    const data = encoder.encode(password);
+    const computedHash = await crypto.subtle.digest('SHA-256', data);
+    const hashStr = Array.from(new Uint8Array(computedHash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    return hashStr === storedHash;
+  }
 }
 
 function generateToken(length = 32) {
@@ -60,13 +73,21 @@ export async function onRequestPost(context) {
       });
     }
 
-    const passwordHash = await hashPassword(password);
-
+    // 先查询用户信息
     const result = await env.DB.prepare(
-      'SELECT id, username FROM users WHERE username = ? AND password_hash = ?'
-    ).bind(username, passwordHash).first();
+      'SELECT id, username, password_hash FROM users WHERE username = ?'
+    ).bind(username).first();
 
     if (!result) {
+      return new Response(JSON.stringify({ error: '用户名或密码错误' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    // 验证密码
+    const isValid = await verifyPassword(password, result.password_hash);
+    if (!isValid) {
       return new Response(JSON.stringify({ error: '用户名或密码错误' }), {
         status: 401,
         headers: { 'Content-Type': 'application/json' }
