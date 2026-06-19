@@ -295,7 +295,6 @@ const closeSettings = () => {
 const changeVocabulary = (event: Event) => {
   const target = event.target as HTMLSelectElement
   wordStore.setVocabularyId(target.value)
-  loadData()
   closeSettings()
 }
 

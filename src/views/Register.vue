@@ -185,44 +185,45 @@ onMounted(() => {
 
 .login-card {
   background: white;
-  border-radius: 20px;
-  padding: 40px 30px;
+  border-radius: 16px;
+  padding: 20px 20px;
   width: 100%;
-  max-width: 400px;
+  max-width: 380px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
 }
 
 .login-title {
-  font-size: 32px;
+  font-size: 24px;
   font-weight: bold;
   text-align: center;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   color: #2a2a2a;
 }
 
 .login-subtitle {
   text-align: center;
   color: #888;
-  margin-bottom: 30px;
+  margin-bottom: 14px;
+  font-size: 13px;
 }
 
 .form-group {
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 
 .form-label {
   display: block;
-  font-size: 14px;
+  font-size: 13px;
   color: #5a5a5a;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .form-input {
   width: 100%;
-  padding: 14px 16px;
+  padding: 14px 14px;
   border: 1px solid #e8e8e8;
-  border-radius: 12px;
-  font-size: 16px;
+  border-radius: 10px;
+  font-size: 15px;
   transition: border-color 0.2s;
 }
 
@@ -235,11 +236,11 @@ onMounted(() => {
   font-size: 12px;
   color: #f87171;
   margin-top: 4px;
-  min-height: 16px;
+  min-height: 20px;
 }
 
 .error-placeholder {
-  min-height: 24px;
+  min-height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -259,12 +260,12 @@ onMounted(() => {
 
 .login-btn {
   width: 100%;
-  padding: 16px;
+  padding: 13px;
   background: #2a2a2a;
   color: white;
   border: none;
-  border-radius: 12px;
-  font-size: 18px;
+  border-radius: 10px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   transition: opacity 0.2s;
@@ -281,7 +282,7 @@ onMounted(() => {
 
 .register-link {
   text-align: center;
-  margin-top: 20px;
+  margin-top: 14px;
   color: #2a2a2a;
   cursor: pointer;
   font-size: 14px;
