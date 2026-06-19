@@ -29,8 +29,13 @@ export async function apiRequest<T>(
   })
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: 'Unknown error' }))
-    throw new Error(error.message || 'Request failed')
+    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+    if (response.status === 401) {
+      const authError = new Error(errorData.error || 'Unauthorized')
+      authError.name = 'AuthError'
+      throw authError
+    }
+    throw new Error(errorData.error || 'Request failed')
   }
 
   return response.json() as Promise<T>

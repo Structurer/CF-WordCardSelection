@@ -258,12 +258,18 @@ const loadData = async () => {
     showNextWord()
   } catch (e) {
     console.error('Load failed:', e)
+    if (e instanceof Error && e.name === 'AuthError') {
+      authStore.logout()
+      await router.push('/login')
+      return
+    }
   } finally {
-    loading.value = false
-    // 检查是否需要触发震动（从登录页面跳转过来）
-    if (localStorage.getItem('needVibrate') === 'true') {
-      localStorage.removeItem('needVibrate')
-      setTimeout(() => vibrate(20), 100)
+    if (authStore.isLoggedIn()) {
+      loading.value = false
+      if (localStorage.getItem('needVibrate') === 'true') {
+        localStorage.removeItem('needVibrate')
+        setTimeout(() => vibrate(20), 100)
+      }
     }
   }
 }
