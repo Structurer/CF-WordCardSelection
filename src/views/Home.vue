@@ -306,7 +306,7 @@ watch(() => wordStore.vocabularyId, () => {
 
 <template>
   <div class="app-container">
-    <div class="header">
+    <div v-if="!loading" class="header">
       <div class="header-row">
         <div v-if="wordStore.lastWord" class="last-word">
           <div class="last-word-english">{{ wordStore.lastWord.word }}</div>
