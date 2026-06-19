@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发音获取进度</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 24px;
+    }
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+    .header p {
+      opacity: 0.9;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-item {
+      text-align: center;
+      padding: 16px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: #2a2a2a;
+    }
+    .stat-value.found { color: #10b981; }
+    .stat-value.not-found { color: #f59e0b; }
+    .stat-value.failed { color: #ef4444; }
+    .stat-label {
+      font-size: 14px;
+      color: #666;
+      margin-top: 4px;
+    }
+    .current-task {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+    .current-task h3 {
+      color: #0369a1;
+      margin-bottom: 8px;
+    }
+    .progress-bar {
+      height: 24px;
+      background: #e5e7eb;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      border-radius: 12px;
+      transition: width 0.3s ease;
+    }
+    .progress-text {
+      text-align: center;
+      font-size: 14px;
+      color: #666;
+    }
+    .vocab-list {
+      display: grid;
+      gap: 12px;
+    }
+    .vocab-item {
+      display: flex;
+      align-items: center;
+      padding: 16px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      gap: 16px;
+    }
+    .vocab-item.processing {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+    }
+    .vocab-item.completed {
+      background: #d1fae5;
+      border: 1px solid #6ee7b7;
+    }
+    .vocab-name {
+      font-weight: 600;
+      color: #2a2a2a;
+      min-width: 80px;
+    }
+    .vocab-progress {
+      flex: 1;
+    }
+    .vocab-bar {
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+    .vocab-bar-fill {
+      height: 100%;
+      background: #667eea;
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+    .vocab-item.completed .vocab-bar-fill {
+      background: #10b981;
+    }
+    .vocab-stats {
+      font-size: 12px;
+      color: #666;
+    }
+    .vocab-status {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .vocab-status.pending {
+      background: #e5e7eb;
+      color: #6b7280;
+    }
+    .vocab-status.processing {
+      background: #fef3c7;
+      color: #d97706;
+    }
+    .vocab-status.completed {
+      background: #d1fae5;
+      color: #059669;
+    }
+    .refresh-btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: background 0.2s;
+    }
+    .refresh-btn:hover {
+      background: #5a67d8;
+    }
+    .auto-refresh {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+      color: #666;
+      font-size: 14px;
+    }
+    .auto-refresh input {
+      width: 18px;
+      height: 18px;
+    }
+    .duration {
+      text-align: center;
+      color: #666;
+      margin-top: 16px;
+      font-size: 14px;
+    }
+    .error-message {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 16px;
+      color: #dc2626;
+      text-align: center;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔊 发音获取进度</h1>
+      <p>实时监控批量获取单词发音的进度</p>
+    </div>
+
+    <div id="content">
+      <div class="loading">
+        <p>加载中...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PROGRESS_FILE = '/pronunciation-data/progress.json';
+    let autoRefresh = true;
+    let refreshInterval = null;
+
+    async function loadProgress() {
+      const content = document.getElementById('content');
+      
+      try {
+        const response = await fetch(PROGRESS_FILE + '?t=' + Date.now());
+        if (!response.ok) {
+          throw new Error('进度文件不存在，请先运行脚本');
+        }
+        
+        const data = await response.json();
+        renderProgress(data);
+      } catch (e) {
+        content.innerHTML = `
+          <div class="card">
+            <div class="error-message">
+              <p>❌ ${e.message}</p>
+              <p style="margin-top: 8px; font-size: 14px; color: #666;">请运行 node test/batch-pronunciation.cjs 启动获取任务</p>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderProgress(data) {
+      const duration = ((Date.now() - data.startTime) / 1000 / 60).toFixed(1);
+      
+      let html = `
+        <div class="card">
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-value">${data.currentIndex}</div>
+              <div class="stat-label">已处理</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value found">${data.found}</div>
+              <div class="stat-label">成功</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value not-found">${data.notFound}</div>
+              <div class="stat-label">未找到</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value failed">${data.failed}</div>
+              <div class="stat-label">失败</div>
+            </div>
+          </div>
+
+          <div class="current-task">
+            <h3>📚 当前词汇表: ${data.currentVocabulary || '等待开始...'}</h3>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: ${data.totalWords > 0 ? (data.currentIndex / data.totalWords * 100) : 0}%"></div>
+            </div>
+            <div class="progress-text">${data.currentIndex} / ${data.totalWords} (${data.totalWords > 0 ? (data.currentIndex / data.totalWords * 100).toFixed(1) : 0}%)</div>
+          </div>
+
+          <div class="duration">
+            ⏱️ 已运行: ${duration} 分钟
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom: 16px;">各词汇表进度</h3>
+          <div class="vocab-list">
+      `;
+
+      if (data.vocabularies && data.vocabularies.length > 0) {
+        data.vocabularies.forEach(vocab => {
+          const pct = vocab.total > 0 ? (vocab.processed / vocab.total * 100).toFixed(1) : 0;
+          const statusClass = vocab.status || 'pending';
+          const statusText = vocab.status === 'completed' ? '已完成' : (vocab.status === 'processing' ? '处理中' : '等待中');
+          
+          html += `
+            <div class="vocab-item ${statusClass}">
+              <div class="vocab-name">${vocab.name}</div>
+              <div class="vocab-progress">
+                <div class="vocab-bar">
+                  <div class="vocab-bar-fill" style="width: ${pct}%"></div>
+                </div>
+                <div class="vocab-stats">
+                  ${vocab.processed} / ${vocab.total} | ✅ ${vocab.found} | ❌ ${vocab.notFound} | ⚠️ ${vocab.failed}
+                </div>
+              </div>
+              <div class="vocab-status ${statusClass}">${statusText}</div>
+            </div>
+          `;
+        });
+      } else {
+        html += '<p style="text-align: center; color: #666;">暂无词汇表数据</p>';
+      }
+
+      html += `
+          </div>
+
+          <button class="refresh-btn" onclick="loadProgress()">🔄 刷新进度</button>
+          <div class="auto-refresh">
+            <input type="checkbox" id="autoRefresh" ${autoRefresh ? 'checked' : ''} onchange="toggleAutoRefresh()">
+            <label for="autoRefresh">自动刷新（每2秒）</label>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('content').innerHTML = html;
+    }
+
+    function toggleAutoRefresh() {
+      autoRefresh = document.getElementById('autoRefresh').checked;
+      if (autoRefresh) {
+        startAutoRefresh();
+      } else {
+        stopAutoRefresh();
+      }
+    }
+
+    function startAutoRefresh() {
+      if (refreshInterval) clearInterval(refreshInterval);
+      refreshInterval = setInterval(loadProgress, 2000);
+    }
+
+    function stopAutoRefresh() {
+      if (refreshInterval) {
+        clearInterval(refreshInterval);
+        refreshInterval = null;
+      }
+    }
+
+    // 初始加载
+    loadProgress();
+    startAutoRefresh();
+  </script>
+</body>
+</html>

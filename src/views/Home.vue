@@ -42,7 +42,7 @@ const playTone = (frequency: number, duration: number) => {
     oscillator.type = 'sine'
 
     const now = ctx.currentTime
-    gainNode.gain.setValueAtTime(0.1, now)
+    gainNode.gain.setValueAtTime(1.0, now)
     gainNode.gain.exponentialRampToValueAtTime(0.01, now + duration / 1000)
 
     oscillator.start(now)
@@ -56,12 +56,26 @@ const playCorrectSound = () => {
   setTimeout(() => playTone(523, 80), 0)
   setTimeout(() => playTone(659, 80), 100)
   setTimeout(() => playTone(784, 150), 200)
+  vibrate(20)
+}
+
+const playWrongSound = () => {
+  setTimeout(() => playTone(400, 150), 0)
+  setTimeout(() => playTone(300, 200), 180)
 }
 
 const vibrate = (pattern: number | number[]) => {
   if ('vibrate' in navigator) {
     navigator.vibrate(pattern)
   }
+}
+
+// 播放单词美音发音
+const playPronunciation = (word: string) => {
+  if (!word) return
+  const audio = new Audio()
+  audio.src = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=1`
+  audio.play().catch(e => console.log('发音播放失败:', e))
 }
 
 // 键盘快捷键映射
@@ -169,6 +183,10 @@ const showNextWord = () => {
   incorrectOptionIndices.value = []
   currentWord.value = wordStore.reviewWords[0]
   generateOptions()
+
+  // 自动播放美音发音
+  playPronunciation(currentWord.value.word)
+  vibrate(20)
 }
 
 const selectOption = (index: number) => {
@@ -201,6 +219,7 @@ const selectOption = (index: number) => {
     incorrectOptionIndices.value.push(index)
     disabledOptions.value[index] = true
     vibrate(40)
+    playWrongSound()
   }
 }
 
@@ -241,6 +260,11 @@ const loadData = async () => {
     console.error('Load failed:', e)
   } finally {
     loading.value = false
+    // 检查是否需要触发震动（从登录页面跳转过来）
+    if (localStorage.getItem('needVibrate') === 'true') {
+      localStorage.removeItem('needVibrate')
+      setTimeout(() => vibrate(20), 100)
+    }
   }
 }
 
@@ -300,7 +324,7 @@ watch(() => wordStore.vocabularyId, () => {
 
       <div v-else-if="currentWord" class="quiz-card">
         <div class="word-section">
-          <div class="word">{{ currentWord.word }}</div>
+          <div class="word" @click="playPronunciation(currentWord.word)">{{ currentWord.word }}</div>
           <div class="word-type">{{ currentWord.word_type }}</div>
         </div>
 
@@ -524,6 +548,7 @@ watch(() => wordStore.vocabularyId, () => {
   font-weight: bold;
   color: #0a0a0a;
   margin-bottom: 8px;
+  cursor: pointer;
 }
 
 .word-type {

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>有道 API JSON 数据展示</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0d1117;
+            color: #c9d1d9;
+            padding: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #58a6ff;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+        .json-container {
+            background: #161b22;
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            max-height: 80vh;
+            border: 1px solid #30363d;
+        }
+        .json-key { color: #79c0ff; }
+        .json-string { color: #a5d6ff; }
+        .json-number { color: #7ee787; }
+        .json-boolean { color: #ff7b72; }
+        .json-null { color: #8b949e; }
+        .json-bracket { color: #c9d1d9; }
+        .json-colon { color: #8b949e; }
+        .json-comma { color: #8b949e; }
+        .indent-1 { padding-left: 20px; }
+        .indent-2 { padding-left: 40px; }
+        .indent-3 { padding-left: 60px; }
+        .indent-4 { padding-left: 80px; }
+    </style>
+</head>
+<body>
+    <h1>有道词典 API JSON 数据</h1>
+    <div class="json-container" id="json-display">加载中...</div>
+
+    <script>
+        // 直接嵌入 JSON 数据
+        const data = {"web_trans":{"web-translation":[{"@same":"true","key":"Hello","key-speech":"Hello","trans":[{"summary":{"line":["<b>您好</b>(Hello)，您的此问题我们曾经为您提交相关部门查询(Inquiry)，我们会尽快为您处理，期间希望您可以再耐心等待一下，感谢您对我们工作的撑..."]},"value":"您好","support":1466,"url":""},{"summary":{"line":["说明 中文名称 ：<b>哈啰</b> 英文名称 ：Hello 版本 ：APE 发行时间 ：2003年12月 专辑歌手 ：阿杜 地区 ：新加坡 语言 ：普通话 专辑介绍: 新专辑阵容强大，有周传雄、周杰伦、方文山、戴佩"]},"value":"哈啰","support":584,"url":""},{"summary":{"line":["... hi（表示问候）嗨 <b>hello</b>（表示问候）<b>喂</b> A,a英语字母表的第一个字母 ..."]},"value":"喂","support":304,"url":""}]},{"key":"Hello Kitty","key-speech":"Hello+Kitty","trans":[{"value":"凯蒂猫"},{"value":"吉蒂猫"}]},{"key":"Hello Neighbor","key-speech":"Hello+Neighbor","trans":[{"value":"你好邻居"}]}]},"simple":{"query":"hello","word":[{"usphone":"həˈloʊ","ukphone":"həˈləʊ","ukspeech":"hello&type=1","return-phrase":"hello","usspeech":"hello&type=2","collegeExamVoice":{"speechWord":"hello"}}]},"phrs":{"word":"hello","phrs":[{"phr":{"headword":{"l":{"i":"say hello"}},"trs":[{"tr":{"l":{"i":"打招呼；问好"}}}],"source":""}},{"phr":{"headword":{"l":{"i":"hello everyone"}},"trs":[{"tr":{"l":{"i":"大家好"}}},"source":""}},{"phr":{"headword":{"l":{"i":"hello and welcome"}},"trs":[{"tr":{"l":{"i":"欢迎莅临"}}},"source":""}},{"phr":{"headword":{"l":{"i":"hello again"}},"trs":[{"tr":{"l":{"i":"回魂妻（电影名称）"}}},"source":""}}]},"syno":{"synos":[{"syno":{"pos":"int.","ws":[{"w":"hallo"},{"w":"holloo"}],"tran":"喂；哈罗"}}],"word":"hello"},"ec":{"exam_type":["初中","高中","CET4","CET6","考研"],"source":{"name":"有道词典","url":"https://dict.youdao.com"},"word":[{"usphone":"həˈloʊ","ukphone":"həˈləʊ","ukspeech":"hello&type=1","trs":[{"tr":[{"l":{"i":["int. 喂，你好（用于问候或打招呼）；喂，你好（打电话时的招呼语）；喂，你好（引起别人注意的招呼语）；<非正式>喂，嘿 (认为别人说了蠢话或分心)；<英，旧>嘿（表示惊讶）"]}}]},{"tr":[{"l":{"i":["n. 招呼，问候；（Hello）（法、印、美、俄）埃洛（人名）"]}}]},{"tr":[{"l":{"i":["v. 说（或大声说）"喂"；打招呼"]}}]}],"wfs":[{"wf":{"name":"复数","value":"hellos"}},{"wf":{"name":"第三人称单数","value":"helloes"}},{"wf":{"name":"现在分词","value":"helloing"}},{"wf":{"name":"过去式","value":"helloed"}},{"wf":{"name":"过去分词","value":"helloed"}}],"return-phrase":{"l":{"i":"hello"}},"usspeech":"hello&type=2"}]},"ee":{"source":{"name":"Wikipedia","url":"https://en.wikipedia.org/wiki/Hello"},"word":{"trs":[{"pos":"abstract:","tr":[{"l":{"i":"\"Hello\" is a song by American pop recording duo Karmin. The song is the second official single from their debut EP of the same name, Hello."}}]}],"phone":"","speech":"Hello","return-phrase":{"l":{"i":"Hello"}}},"blng_sents_part":{"sentence-count":6,"sentence-pair":[{"sentence":"'Hello, Paul,' they chorused.","sentence-eng":"'<b>Hello</b>, Paul,' they chorused.","sentence-translation":""你好，保罗。"他们齐声问候道。","speech-size":"8kb","source":"《牛津词典》","url":"https://《牛津词典》/","sentence-speech":"%27Hello%2C+Paul%2C%27+they+chorused.&le=eng"},{"sentence":"Hello, Peter, it's Mike here.","sentence-eng":"<b>Hello</b>, Peter, it's Mike here.","sentence-translation":"喂，彼得，我是迈克。","speech-size":"8kb","source":"《牛津词典》","url":"https://《牛津词典》/","sentence-speech":"Hello%2C+Peter%2C+it%27s+Mike+here.&le=eng"},{"sentence":"Hello, this is John Thompson.","sentence-eng":"<b>Hello</b>, this is John Thompson.","sentence-translation":"你好，我是约翰·汤普森。","speech-size":"8kb","source":"《柯林斯英汉双解大词典》","url":"https://《柯林斯英汉双解大词典》/","sentence-speech":"Hello%2C+this+is+John+Thompson.&le=eng"}],"more":"blng_sents","trs-classify":[{"proportion":"100%","tr":"全部"},{"proportion":"74.2%","tr":"你好"},{"proportion":"10.5%","tr":"您好"},{"proportion":"9.0%","tr":"喂"},{"proportion":"3.4%","tr":"哈罗"},{"proportion":"1.9%","tr":"你好啊"},{"proportion":"1.1%","tr":"哈啰"}]},"individual":{"trs":[{"pos":"int.","tran":"喂，你好"}],"level":"中考","examInfo":{"year":5,"questionTypeInfo":[{"time":38,"type":"阅读"},{"time":6,"type":"短文填空"},{"time":7,"type":"听力"},{"time":0,"type":"翻译"},{"time":98,"type":"情景对话"},{"time":25,"type":"写作"},{"time":10,"type":"完形填空"},{"time":15,"type":"单项选择"},{"time":1,"type":"句子填空"}],"recommendationRate":3,"frequency":200},"return-phrase":"hello","pastExamSents":[{"en":"I wanted to say hello to him but I forgot his name.","source":"2021·广西-梧州·句子填空","zh":"我想跟他打个招呼，但忘记了他的名字。"},{"en":"Hello, may I speak to Gina?","source":"2020·云南-昆明·单项选择","zh":"你好，我可以和吉娜说句话吗？"},{"en":"Let's say hello to him.","source":"2020·贵州-黔东南·单项选择","zh":"我们去向他问好吧。"}]},"collins_primary":{"words":{"indexforms":["hello","hellos","hellos'","hallo","hello's"],"word":"hello"},"gramcat":[{"audiourl":"https://ydlunacommon-cdn.nosdn.127.net/ea4859d792640504e7c3bcba886c64a5.mp3","pronunciation":"heˈləʊ","senses":[{"sensenumber":"1","examples":[{"sense":{"lang":"ZH-CN","word":"喂，特里什，你好吗？"},"example":"Hello, Trish. How are you?"}],"definition":"said to someone when you meet them","lang":"ZH-CN","word":"（见面问候时说）喂，你好"},{"sensenumber":"2","examples":[{"sense":{"lang":"ZH-CN","word":"科恩拿起电话说道，"喂？""},"example":"Cohen picked up the phone and said `Hello?'"}],"definition":"said when you answer the phone","lang":"ZH-CN","word":"（打电话时说）喂"}],"partofspeech":"convention","audio":"25981","forms":[{"form":"hellos"}],"variantform":[{"form":"hallo","text":"also"}]}]},"auth_sents_part":{"sentence-count":6,"more":"auth_sents","sent":[{"score":0.9638049602508545,"speech":"And+I+also+want+to+say+a+special+hello+to+Diane+for+her+wonderful+remarks.+","speech-size":"22kb","source":"WHITEHOUSE: <i>Remarks by the First Lady at a Campaign Event</i>","url":"youdao","foreign":"And I also want to say a special <b>hello</b> to Diane for her wonderful remarks. "},{"score":0.9638047814369202,"speech":"Some+asked+him+to+say+hello+for+them+to+others+who+have+moved+on.+","speech-size":"19kb","source":"CNN: <i>When a Facebook friend dies</i>","url":"youdao","foreign":"Some asked him to say <b>hello</b> for them to others who have moved on. "}]},"expand_ec":{"return-phrase":"hello","source":{"name":"有道词典","url":"https://dict.youdao.com"},"word":[{"transList":[{"content":{"detailPos":"int.","examType":[{"en":"CET4","zh":"四级"},{"en":"CET6","zh":"六级"},{"en":"GRADUATEEXAM","zh":"考研"}],"sents":[{"sentOrig":"Hello, Trish. I won't shake hands, because I'm filthy.","sourceType":"权威","sentSpeech":"Hello, Trish. I won't shake hands, because I'm filthy.","sentTrans":"你好，特里斯。我就不握手了，我的手好脏。","source":"《柯林斯英汉双解大词典》"},{"sentOrig":"Hello, Joe. Haven't seen you for quite a while.","sourceType":"真题","sentSpeech":"Hello, Joe. Haven't seen you for quite a while.","sentTrans":"你好，乔，好久不见了。","source":"CET4·2003年6月·听力","type":"CET4"},{"sentOrig":"Hello, ladies and gentlemen, welcome aboard your sea-link ferry from Folkestone to Boulogne and wish you a pleasant trip with us.","sourceType":"真题","sentSpeech":"Hello, ladies and gentlemen, welcome aboard your sea-link ferry from Folkestone to Boulogne and wish you a pleasant trip with us.","sentTrans":"女士们，先生们，你们好。欢迎乘坐从福克斯顿到布洛涅的环海渡轮，祝你们旅途愉快。","source":"CET6·2014年6月·听力","type":"CET6"}]},"trans":"喂，你好（用于问候或打招呼）"}],"pos":"int."}]},"etym":{"etyms":{"zh":[{"source":"童理民","word":"hello","value":"感叹词，打招呼用语，因电话的普及而广泛流行。最终可能来自hey和lo的合成词。","url":"","desc":"喂"}]},"word":"hello"},"music_sents":{"sents_data":[{"songName":"Hello","lyricTranslation":"你好 是我","singer":"Adele","coverImg":"http://p1.music.126.net/7mQyb-YnNd6CqCjQq4ryjQ==/109951168981824640.jpg?imageView=&type=webp","supportCount":381,"lyric":"<b>Hello</b>, it's me","link":"https://music.163.com/#/song?id=35847388","lyricList":[{"duration":5100,"lyricTranslation":"你好 是我","lyric":"<b>Hello</b>, it's me","start":0},{"duration":6410,"lyricTranslation":"我犹豫着要不要给你来电 不确定多年后你是否还愿相见","lyric":"I was wondering if after all these years you'd like to meet","start":5100}],"id":"b143283be8","decryptedSongId":"35847388","playUrl":"https://dict.youdao.com/dictserver/sentencemusic/playUrl?redirectUrl=https%3A%2F%2Fydlunacommon-cdn.nosdn.127.net%2Fb42d3e0d8f60acd9c09c3e52b698758c.mp3"}],"more":false,"word":"hello"},"meta":{"input":"hello","guessLanguage":"eng","isHasSimpleDict":"1","le":"en","lang":"eng","dicts":["web_trans","oxfordAdvanceHtml","pic_dict","ee","blng_sents_part","individual","collins_primary","oxfordAdvanceTen","auth_sents_part","simple","media_sents_part","expand_ec","etym","phrs","oxford","senior","syno","music_sents","collins","meta","webster","wikipedia_digest","ec","oxfordAdvance"]},"le":"en"};
+
+        function syntaxHighlight(json) {
+            if (typeof json !== 'string') {
+                json = JSON.stringify(json, null, 2);
+            }
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'json-number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'json-key';
+                        match = match.replace(/:$/, '');
+                        return '<span class="' + cls + '">' + match + '</span><span class="json-colon">:</span>';
+                    } else {
+                        cls = 'json-string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'json-boolean';
+                } else if (/null/.test(match)) {
+                    cls = 'json-null';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            }).replace(/[{}\[\],]/g, function (match) {
+                return '<span class="json-bracket">' + match + '</span>';
+            });
+        }
+
+        document.getElementById('json-display').innerHTML = syntaxHighlight(data);
+    </script>
+</body>
+</html>

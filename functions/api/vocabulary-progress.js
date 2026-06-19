@@ -1,33 +1,69 @@
-﻿/**
- * 获取学习数据 - 优化版：只保存索引，避免数据过大
+/**
+ * 统一认证中间件
  */
-async function handleGet(context) {
+async function authenticate(context) {
   const { request, env } = context;
 
   const authHeader = request.headers.get('Authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
-      headers: { 'Content-Type': 'application/json' }
-    });
+    return { error: 'Unauthorized', status: 401, userId: null, env };
   }
 
   const token = authHeader.substring(7);
-
   const kvResult = await env.DB.prepare(
     'SELECT user_id FROM kv_storage WHERE key = ? AND value = ?'
   ).bind('auth_token', token).first();
 
   if (!kvResult) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
+    return { error: 'Unauthorized', status: 401, userId: null, env };
+  }
+
+  return { error: null, status: 200, userId: kvResult.user_id, env };
+}
+
+/**
+ * 获取词汇表列表（用于初始化下拉框）
+ */
+async function getVocabularies(env) {
+  let vocabularies = await env.DB.prepare('SELECT * FROM vocabularies ORDER BY id').all();
+
+  if (!vocabularies.results || vocabularies.results.length === 0) {
+    const defaultVocabs = [
+      { name: 'CET4', display_name: '大学英语四级' },
+      { name: 'CET6', display_name: '大学英语六级' },
+      { name: 'SAT', display_name: 'SAT' },
+      { name: 'TOEFL', display_name: '托福' },
+      { name: '初中', display_name: '初中词汇' },
+      { name: '高中', display_name: '高中词汇' },
+      { name: '考研', display_name: '考研词汇' }
+    ];
+
+    for (const vocab of defaultVocabs) {
+      await env.DB.prepare(
+        'INSERT OR IGNORE INTO vocabularies (name, display_name) VALUES (?, ?)'
+      ).bind(vocab.name, vocab.display_name).run();
+    }
+
+    vocabularies = await env.DB.prepare('SELECT * FROM vocabularies ORDER BY id').all();
+  }
+
+  return vocabularies.results;
+}
+
+/**
+ * 获取学习数据 - 优化版：只保存索引，避免数据过大
+ */
+async function handleGet(context) {
+  const auth = await authenticate(context);
+  if (auth.error) {
+    return new Response(JSON.stringify({ error: auth.error }), {
+      status: auth.status,
       headers: { 'Content-Type': 'application/json' }
     });
   }
 
-  const userId = kvResult.user_id;
-
-  const url = new URL(request.url);
+  const { userId, env } = auth;
+  const url = new URL(context.request.url);
   const requestedVocabularyId = url.searchParams.get('vocabulary_id') || '1';
 
   try {
@@ -90,36 +126,154 @@ async function handleGet(context) {
       }
     }
 
-    let vocabularies = await env.DB.prepare('SELECT * FROM vocabularies ORDER BY id').all();
+    const vocabularies = await getVocabularies(env);
 
-    if (!vocabularies.results || vocabularies.results.length === 0) {
-      const defaultVocabs = [
-        { name: 'CET4', display_name: '大学英语四级' },
-        { name: 'CET6', display_name: '大学英语六级' },
-        { name: 'SAT', display_name: 'SAT' },
-        { name: 'TOEFL', display_name: '托福' },
-        { name: '初中', display_name: '初中词汇' },
-        { name: '高中', display_name: '高中词汇' },
-        { name: '考研', display_name: '考研词汇' }
-      ];
+    return new Response(JSON.stringify({
+      userId,
+      vocabularyId: requestedVocabularyId,
+      vocabularies,
+      reviewWords,
+      masteredWords,
+      lastWord
+    }), {
+      headers: { 'Content-Type': 'application/json' }
+    });
+  } catch (err) {
+    return new Response(JSON.stringify({
+      error: err.message,
+      stack: err.stack
+    }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+}
 
-      for (const vocab of defaultVocabs) {
-        await env.DB.prepare(
-          'INSERT OR IGNORE INTO vocabularies (name, display_name) VALUES (?, ?)'
-        ).bind(vocab.name, vocab.display_name).run();
-      }
+/**
+ * 获取学习进度统计 - 新 API：只返回索引，不返回完整单词
+ * GET /api/vocabulary-progress/stats?userId=xxx&vocabulary_id=1
+ */
+async function handleStats(context) {
+  const auth = await authenticate(context);
+  if (auth.error) {
+    return new Response(JSON.stringify({ error: auth.error }), {
+      status: auth.status,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
 
-      vocabularies = await env.DB.prepare('SELECT * FROM vocabularies ORDER BY id').all();
+  const { userId, env } = auth;
+  const url = new URL(context.request.url);
+  const requestedVocabularyId = url.searchParams.get('vocabulary_id') || '1';
+
+  try {
+    // 获取总单词数
+    const totalResult = await env.DB.prepare(
+      'SELECT COUNT(*) as count FROM words WHERE vocabulary_id = ?'
+    ).bind(requestedVocabularyId).first();
+    const totalWordCount = totalResult ? totalResult.count : 0;
+
+    // 获取进度索引
+    let reviewWordIndices = await env.DB.prepare(
+      'SELECT value FROM kv_storage WHERE user_id = ? AND key = ?'
+    ).bind(userId, 'reviewWordIndices_v' + requestedVocabularyId).first();
+
+    let masteredWordIndices = await env.DB.prepare(
+      'SELECT value FROM kv_storage WHERE user_id = ? AND key = ?'
+    ).bind(userId, 'masteredWordIndices_v' + requestedVocabularyId).first();
+
+    let lastWord = await env.DB.prepare(
+      'SELECT value FROM kv_storage WHERE user_id = ? AND key = ?'
+    ).bind(userId, 'lastWord_v' + requestedVocabularyId).first();
+
+    reviewWordIndices = reviewWordIndices ? JSON.parse(reviewWordIndices.value) : [];
+    masteredWordIndices = masteredWordIndices ? JSON.parse(masteredWordIndices.value) : [];
+    lastWord = lastWord ? JSON.parse(lastWord.value) : null;
+
+    // 获取词汇表列表
+    const vocabularies = await getVocabularies(env);
+
+    // 如果没有进度，初始化为全部单词
+    if (!reviewWordIndices || reviewWordIndices.length === 0) {
+      reviewWordIndices = Array.from({ length: totalWordCount }, (_, i) => i);
     }
 
     return new Response(JSON.stringify({
       userId,
       vocabularyId: requestedVocabularyId,
-      vocabularies: vocabularies.results,
-      reviewWords,
-      masteredWords,
+      vocabularies,
+      totalWordCount,
+      reviewWordCount: reviewWordIndices.length,
+      masteredWordCount: masteredWordIndices.length,
+      reviewWordIndices,
+      masteredWordIndices,
       lastWord
     }), {
+      headers: { 'Content-Type': 'application/json' }
+    });
+  } catch (err) {
+    return new Response(JSON.stringify({
+      error: err.message,
+      stack: err.stack
+    }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+}
+
+/**
+ * 按索引获取单词 - 新 API：不返回 phrases 字段
+ * GET /api/vocabulary-progress/words?vocabulary_id=1&indices=0,1,2,3,4
+ */
+async function handleGetWords(context) {
+  const auth = await authenticate(context);
+  if (auth.error) {
+    return new Response(JSON.stringify({ error: auth.error }), {
+      status: auth.status,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  const { env } = auth;
+  const url = new URL(context.request.url);
+  const vocabularyId = url.searchParams.get('vocabulary_id') || '1';
+  const indicesParam = url.searchParams.get('indices') || '';
+
+  try {
+    if (!indicesParam) {
+      return new Response(JSON.stringify({ words: [] }), {
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    const indices = indicesParam.split(',').map(i => parseInt(i.trim())).filter(i => !isNaN(i));
+
+    if (indices.length === 0) {
+      return new Response(JSON.stringify({ words: [] }), {
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    // 构建查询：使用 rowid
+    const placeholders = indices.map(() => '?').join(',');
+    const result = await env.DB.prepare(
+      `SELECT rowid, word, translation, word_type FROM words WHERE vocabulary_id = ? AND rowid IN (${placeholders})`
+    ).bind(vocabularyId, ...indices).all();
+
+    // 按原顺序返回
+    const wordMap = {};
+    (result.results || []).forEach(row => {
+      wordMap[row.rowid] = {
+        word: row.word,
+        translation: row.translation || '',
+        word_type: row.word_type || ''
+      };
+    });
+
+    const words = indices.map(index => wordMap[index]).filter(Boolean);
+
+    return new Response(JSON.stringify({ words }), {
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (err) {
@@ -310,7 +464,20 @@ async function handleDelete(context) {
 
 export async function onRequest(context) {
   const { request } = context;
+  const url = new URL(request.url);
+  const pathname = url.pathname;
 
+  // 新 API：获取进度统计
+  if (pathname.endsWith('/stats')) {
+    return await handleStats(context);
+  }
+
+  // 新 API：按索引获取单词
+  if (pathname.endsWith('/words')) {
+    return await handleGetWords(context);
+  }
+
+  // 原有 API
   switch (request.method) {
     case 'GET':
       return await handleGet(context);

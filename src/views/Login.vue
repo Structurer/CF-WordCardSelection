@@ -21,12 +21,16 @@ const handleLogin = async () => {
   loading.value = true
   error.value = ''
 
+  // 设置震动标志，主页加载完成后触发震动
+  localStorage.setItem('needVibrate', 'true')
+
   try {
     const response = await login(username.value, password.value)
     authStore.login(response.token, response.user)
     router.push('/')
   } catch (e) {
     error.value = e instanceof Error ? e.message : '登录失败'
+    localStorage.removeItem('needVibrate')
   } finally {
     loading.value = false
   }

@@ -1,4 +1,4 @@
-﻿﻿async function hashPassword(password) {
+﻿﻿﻿﻿async function hashPassword(password) {
   const encoder = new TextEncoder();
   const data = encoder.encode(password);
   const hash = await crypto.subtle.digest('SHA-256', data);

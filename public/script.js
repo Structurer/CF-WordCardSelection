@@ -11,11 +11,136 @@ let correctAnswerIndex = -1;
 let totalWords = 0;
 let hasWrongSelection = false;
 
+// 索引相关（用于分页加载）
+let reviewWordIndices = [];
+let masteredWordIndices = [];
+let loadedIndices = new Set(); // 已加载的索引
+let isPreloading = false;
+const INITIAL_LOAD_COUNT = 10; // 首次加载的单词数量
+const PRELOAD_THRESHOLD = 5; // 当剩余单词少于这个数量时开始预加载
+
 // 震动反馈
 function vibrate(pattern) {
     if (navigator.vibrate) {
         navigator.vibrate(pattern);
     }
+}
+
+// ============ 分页加载相关函数 ============
+
+// 获取学习进度统计（只返回索引，不返回完整单词）
+async function fetchStats() {
+    const res = await fetch('/api/vocabulary-progress/stats?userId=' + encodeURIComponent(userId) + '&vocabulary_id=' + encodeURIComponent(vocabularyId));
+    const data = await res.json();
+    return data;
+}
+
+// 按索引获取单词（不返回 phrases 字段）
+async function fetchWordsByIndices(indices) {
+    if (!indices || indices.length === 0) return [];
+    
+    const res = await fetch('/api/vocabulary-progress/words?vocabulary_id=' + encodeURIComponent(vocabularyId) + '&indices=' + indices.join(','));
+    const data = await res.json();
+    return data.words || [];
+}
+
+// 预加载单词到内存
+async function preloadWords() {
+    if (isPreloading) return;
+    
+    // 计算还未加载的索引
+    const unloadedIndices = reviewWordIndices.filter(i => !loadedIndices.has(i));
+    
+    if (unloadedIndices.length === 0) return;
+    
+    isPreloading = true;
+    
+    try {
+        // 批量加载剩余单词
+        const words = await fetchWordsByIndices(unloadedIndices);
+        
+        words.forEach(word => {
+            // 找到这个单词在 reviewWordIndices 中的位置
+            const index = reviewWordIndices.findIndex((i, idx) => {
+                const originalWord = reviewWords[idx];
+                return originalWord && originalWord.word === word.word;
+            });
+            
+            if (index !== -1) {
+                // 更新内存中的单词数据
+                reviewWords[index] = word;
+                loadedIndices.add(reviewWordIndices[index]);
+            }
+        });
+    } catch (err) {
+        console.error('预加载失败:', err);
+    } finally {
+        isPreloading = false;
+    }
+}
+
+// 加载指定索引的单词
+async function loadWordsForIndices(indices, isMastered = false) {
+    const unloadedIndices = indices.filter(i => !loadedIndices.has(i));
+    
+    if (unloadedIndices.length === 0) return;
+    
+    try {
+        const words = await fetchWordsByIndices(unloadedIndices);
+        
+        words.forEach(word => {
+            loadedIndices.add(word.word); // 用 word 作为 key 来跟踪已加载
+            
+            if (isMastered) {
+                // 找到位置并更新
+                const idx = masteredWordIndices.findIndex(i => {
+                    const existing = masteredWords[masteredWordIndices.indexOf(i)];
+                    return existing && existing.word === word.word;
+                });
+                if (idx !== -1) {
+                    masteredWords[idx] = word;
+                } else {
+                    masteredWords.push(word);
+                }
+            } else {
+                // 找到位置并更新
+                const idx = reviewWordIndices.findIndex(i => {
+                    const existing = reviewWords[reviewWordIndices.indexOf(i)];
+                    return existing && existing.word === word.word;
+                });
+                if (idx !== -1) {
+                    reviewWords[idx] = word;
+                } else {
+                    reviewWords.push(word);
+                }
+            }
+        });
+    } catch (err) {
+        console.error('加载单词失败:', err);
+    }
+}
+
+// 检查是否需要预加载
+function checkPreload() {
+    if (isPreloading) return;
+    
+    // 计算当前显示位置之后还有多少未加载的单词
+    const currentIndex = reviewWordIndices.indexOf(currentWord ? getWordIndex(currentWord) : -1);
+    const remainingIndices = reviewWordIndices.slice(currentIndex + 1);
+    const unloadedCount = remainingIndices.filter(i => !loadedIndices.has(i)).length;
+    
+    if (unloadedCount < PRELOAD_THRESHOLD && unloadedCount > 0) {
+        preloadWords();
+    }
+}
+
+// 获取单词在原始列表中的索引
+function getWordIndex(word) {
+    if (!word) return -1;
+    return reviewWordIndices.findIndex(i => {
+        const existing = reviewWords[reviewWordIndices.indexOf(i)];
+        return existing && existing.word === word.word;
+    });
 }
 
 // 音效反馈
@@ -147,111 +272,82 @@ async function loadData() {
     quizCard.style.display = 'flex';
     emptyState.classList.add('hidden');
     
-    // 先从云端获取词汇表列表（确保 word_count 是最新的）
-    try {
-        const vocabRes = await fetch('/api/vocabulary-progress?userId=' + encodeURIComponent(userId) + '&vocabulary_id=' + encodeURIComponent(vocabularyId));
-        const vocabData = await vocabRes.json();
-        
-        if (vocabData.vocabularies) {
-            vocabularies = vocabData.vocabularies;
-            saveVocabulariesToLocal(vocabularies);
-        }
-    } catch (e) {
-        // 如果云端获取失败，使用本地缓存的词汇表列表
-        vocabularies = loadVocabulariesFromLocal() || [];
-    }
-    
-    // 从本地读取进度
-    const localProgress = loadFromLocal();
-    
-    if (localProgress) {
-        // 检查词汇表单词数量是否匹配
-        const vocab = vocabularies.find(v => String(v.id) === String(vocabularyId));
-        const dbWordCount = vocab ? vocab.word_count : 0;
-        const localWordCount = localProgress.totalWords || ((localProgress.reviewWords || []).length + (localProgress.masteredWords || []).length);
-        
-        // 如果数据库单词数与本地不一致，重新从云端获取单词列表
-        if (dbWordCount > 0 && dbWordCount !== localWordCount) {
-            await fetchFromCloud(spinner);
-            return;
-        }
-        
-        // 本地数据有效，直接使用
-        reviewWords = localProgress.reviewWords || [];
-        masteredWords = localProgress.masteredWords || [];
-        lastWord = localProgress.lastWord || null;
-        totalWords = localWordCount;
-        
-        updateVocabSelectors();
-        updateStats();
-        updateLastWord();
-        showNextWord();
-        spinner.classList.remove('show');
-        return;
-    }
-    
-    // 本地没有数据，从云端拉取
-    await fetchFromCloud(spinner);
-}
-
-async function fetchFromCloud(spinner) {
-    const quizCard = document.getElementById('quiz-card');
-    const emptyState = document.getElementById('empty-state');
+    // 重置状态
+    loadedIndices = new Set();
+    reviewWords = [];
+    masteredWords = [];
+    reviewWordIndices = [];
+    masteredWordIndices = [];
     
     try {
-        const res = await fetch('/api/vocabulary-progress?userId=' + encodeURIComponent(userId) + '&vocabulary_id=' + encodeURIComponent(vocabularyId));
-        const data = await res.json();
+        // 使用新的 stats API 快速获取进度信息
+        const statsData = await fetchStats();
         
-        if (data.error) {
-            console.error('云端返回错误:', data.error);
+        if (statsData.error) {
+            console.error('云端返回错误:', statsData.error);
             initDefaultData();
             return;
         }
         
-        reviewWords = data.reviewWords || [];
-        masteredWords = data.masteredWords || [];
-        lastWord = data.lastWord || null;
-        
-        if (data.userId) {
-            userId = data.userId;
+        // 更新用户 ID 和词汇表 ID
+        if (statsData.userId) {
+            userId = statsData.userId;
         }
-        if (data.vocabularyId) {
-            vocabularyId = data.vocabularyId;
+        if (statsData.vocabularyId) {
+            vocabularyId = statsData.vocabularyId;
         }
-        if (data.vocabularies) {
-            vocabularies = data.vocabularies;
+        if (statsData.vocabularies) {
+            vocabularies = statsData.vocabularies;
             saveVocabulariesToLocal(vocabularies);
             updateVocabSelectors();
         }
         
-        const vocab = vocabularies.find(v => String(v.id) === String(vocabularyId));
-        if (vocab && vocab.word_count) {
-            totalWords = vocab.word_count;
-        } else {
-            totalWords = reviewWords.length + masteredWords.length;
-        }
+        // 设置总单词数
+        totalWords = statsData.totalWordCount || 0;
         
-        saveToLocal();
+        // 设置索引
+        reviewWordIndices = statsData.reviewWordIndices || [];
+        masteredWordIndices = statsData.masteredWordIndices || [];
+        lastWord = statsData.lastWord || null;
+        
+        // 首次只加载前 N 个单词
+        const initialIndices = reviewWordIndices.slice(0, INITIAL_LOAD_COUNT);
+        
+        // 按索引获取单词
+        const initialWords = await fetchWordsByIndices(initialIndices);
+        
+        // 填充 reviewWords 数组（用空对象占位）
+        reviewWords = initialIndices.map(() => ({}));
+        initialWords.forEach((word, idx) => {
+            reviewWords[idx] = word;
+            loadedIndices.add(word.word);
+        });
+        
+        // 填充 masteredWords
+        masteredWords = [];
         
         updateStats();
         updateLastWord();
         showNextWord();
+        
+        // 后台预加载剩余单词
+        setTimeout(() => {
+            preloadWords();
+        }, 500);
+        
     } catch (err) {
         console.error('加载失败:', err);
-        // 即使失败也要尝试显示本地数据或默认数据
-        if (reviewWords.length === 0 && masteredWords.length === 0) {
-            initDefaultData();
-        } else {
-            // 有部分数据，显示它们
-            updateStats();
-            updateLastWord();
-            showNextWord();
-        }
+        initDefaultData();
     } finally {
         spinner.classList.remove('show');
         quizCard.style.display = 'flex';
         emptyState.classList.add('hidden');
     }
+}
+
+async function fetchFromCloud(spinner) {
+    // 使用新的分页加载方式
+    await loadData();
 }
 
 // 后台从云端同步数据
