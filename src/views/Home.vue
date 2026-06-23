@@ -2,8 +2,8 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useWordStore } from '@/stores/word'
-import { getVocabularyProgress, saveVocabularyProgress } from '@/utils/api'
+import { useWordStore, type Word } from '@/stores/word'
+import { getWordStats, saveWordStats, resetWordStats } from '@/utils/api'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -11,14 +11,15 @@ const wordStore = useWordStore()
 
 const loading = ref(true)
 const isAnimating = ref(false)
-const currentWord = ref<{ word: string; translation: string; word_type: string } | null>(null)
+const currentWord = ref<Word | null>(null)
 const currentOptions = ref<string[]>([])
 const correctAnswerIndex = ref(-1)
-const hasWrongSelection = ref(false)
 const showConfetti = ref(false)
 const disabledOptions = ref<boolean[]>([])
 const correctOptionIndex = ref<number>(-1)
 const incorrectOptionIndices = ref<number[]>([])
+// 当前单词的尝试次数（选择了几次才答对）
+const currentAttemptCount = ref(0)
 
 let audioContext: AudioContext | null = null
 
@@ -114,26 +115,34 @@ const handleKeydown = (e: KeyboardEvent) => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
-  
+  window.addEventListener('online', handleNetworkChange)
+  window.addEventListener('offline', handleNetworkChange)
+
   if (!authStore.isLoggedIn()) {
     router.push('/login')
     return
   }
-  
-  loadData()
+
+  // 1. 先同步离线队列（确保服务器数据是最新的）
+  await retryOfflineQueue()
+
+  // 2. 再获取最新数据（包含已同步的离线数据）
+  await loadData()
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('online', handleNetworkChange)
+  window.removeEventListener('offline', handleNetworkChange)
 })
 
 const progress = computed(() => {
-  return `${wordStore.masteredWords.length}/${wordStore.totalWords}`
+  return wordStore.progress
 })
 
-const masteredCount = computed(() => wordStore.masteredWords.length)
+const masteredCount = computed(() => wordStore.masteredCount)
 
 const generateOptions = () => {
   if (!currentWord.value) return
@@ -141,9 +150,6 @@ const generateOptions = () => {
   const allTranslations = new Set<string>()
   
   wordStore.reviewWords.forEach(w => {
-    if (w.translation) allTranslations.add(w.translation)
-  })
-  wordStore.masteredWords.forEach(w => {
     if (w.translation) allTranslations.add(w.translation)
   })
 
@@ -172,7 +178,9 @@ const generateOptions = () => {
 }
 
 const showNextWord = () => {
+  // 检查是否还有单词
   if (wordStore.reviewWords.length === 0) {
+    // 队列为空，本轮结束
     currentWord.value = null
     return
   }
@@ -181,7 +189,14 @@ const showNextWord = () => {
   disabledOptions.value = [false, false, false, false]
   correctOptionIndex.value = -1
   incorrectOptionIndices.value = []
-  currentWord.value = wordStore.reviewWords[0]
+  currentAttemptCount.value = 0
+
+  // 更新上一个单词（展示新卡片时同步更新）
+  if (currentWord.value) {
+    wordStore.setLastWord(currentWord.value)
+  }
+
+  currentWord.value = wordStore.reviewWords[wordStore.currentIndex]
   generateOptions()
 
   // 自动播放美音发音
@@ -189,11 +204,17 @@ const showNextWord = () => {
   vibrate(20)
 }
 
-const selectOption = (index: number) => {
+const hasWrongSelection = ref(false)
+
+const selectOption = async (index: number) => {
   if (isAnimating.value) return
   if (disabledOptions.value[index]) return
 
+  // 增加尝试次数
+  currentAttemptCount.value++
+
   if (index === correctAnswerIndex.value) {
+    // 答对了
     isAnimating.value = true
     correctOptionIndex.value = index
     
@@ -201,25 +222,85 @@ const selectOption = (index: number) => {
 
     playCorrectSound()
     
-    if (hasWrongSelection.value) {
-      wordStore.addToReview(currentWord.value!)
-    } else {
-      wordStore.addToMastered(currentWord.value!)
+    // 判断是否是第一次答对（attempt_count = 1）
+    const mastered = currentAttemptCount.value === 1
+
+    if (mastered) {
+      // 第一次答对，标记掌握
       triggerConfetti()
     }
 
+    // 先更新本地状态（立即生效，不依赖网络）
+    const newIndex = wordStore.currentIndex + 1
+    if (mastered) {
+      wordStore.masteredCount++
+    }
+    wordStore.currentIndex = newIndex
+
+    // 从队列中移除当前单词（因为学过了）
+    const updatedReviewWords = wordStore.reviewWords.filter((_, i) => i !== wordStore.currentIndex - 1)
+    wordStore.reviewWords = updatedReviewWords
+
+    // 后台上传统计（不阻塞 UI）
+    const syncData = {
+      vocabularyId: wordStore.vocabularyId,
+      word: currentWord.value!.word,
+      roundNumber: wordStore.currentRound,
+      attemptCount: currentAttemptCount.value,
+      mastered,
+      currentIndex: newIndex,
+      reviewWords: updatedReviewWords
+    }
+    saveWordStats(syncData).catch(e => {
+      console.warn('Save failed, adding to offline queue:', e)
+      wordStore.addToOfflineQueue(syncData)
+    })
+
     setTimeout(() => {
-      updateStats()
       showNextWord()
-      saveProgress()
       isAnimating.value = false
     }, 600)
   } else {
+    // 答错了
     hasWrongSelection.value = true
     incorrectOptionIndices.value.push(index)
     disabledOptions.value[index] = true
     vibrate(40)
     playWrongSound()
+
+    // 检查是否已经尝试了所有选项（4次全错）
+    if (currentAttemptCount.value >= 4) {
+      // 所有选项都选错了，记录为未掌握
+      isAnimating.value = true
+
+      setTimeout(() => {
+        // 先更新本地状态（立即生效）
+        const newIndex = wordStore.currentIndex + 1
+        wordStore.currentIndex = newIndex
+
+        // 从队列中移除当前单词（因为学过了）
+        const updatedReviewWords = wordStore.reviewWords.filter((_, i) => i !== wordStore.currentIndex - 1)
+        wordStore.reviewWords = updatedReviewWords
+
+        // 后台上传统计（不阻塞 UI）
+        const syncData = {
+          vocabularyId: wordStore.vocabularyId,
+          word: currentWord.value!.word,
+          roundNumber: wordStore.currentRound,
+          attemptCount: 4,
+          mastered: false,
+          currentIndex: newIndex,
+          reviewWords: updatedReviewWords
+        }
+        saveWordStats(syncData).catch(e => {
+          console.warn('Save failed, adding to offline queue:', e)
+          wordStore.addToOfflineQueue(syncData)
+        })
+
+        showNextWord()
+        isAnimating.value = false
+      }, 600)
+    }
   }
 }
 
@@ -230,32 +311,18 @@ const triggerConfetti = () => {
   }, 1000)
 }
 
-const updateStats = () => {}
-
-const saveProgress = async () => {
-  try {
-    await saveVocabularyProgress({
-      vocabularyId: wordStore.vocabularyId,
-      reviewWords: wordStore.reviewWords,
-      masteredWords: wordStore.masteredWords,
-      lastWord: wordStore.lastWord
-    })
-  } catch (e) {
-    console.error('Save failed:', e)
-  }
-}
-
 const loadData = async () => {
   loading.value = true
   
   try {
-    const data = await getVocabularyProgress(wordStore.vocabularyId)
-    wordStore.reviewWords = data.reviewWords
-    wordStore.masteredWords = data.masteredWords
-    wordStore.lastWord = data.lastWord
-    wordStore.vocabularies = data.vocabularies
+    const data = await getWordStats(wordStore.vocabularyId)
+    wordStore.setLearningData(data)
     
-    showNextWord()
+    if (data.completed) {
+      currentWord.value = null
+    } else {
+      showNextWord()
+    }
   } catch (e) {
     console.error('Load failed:', e)
     if (e instanceof Error && e.name === 'AuthError') {
@@ -274,14 +341,70 @@ const loadData = async () => {
   }
 }
 
-const restartLearning = () => {
-  wordStore.resetProgress()
-  showNextWord()
+const restartLearning = async () => {
+  loading.value = true
+  
+  try {
+    const data = await resetWordStats(wordStore.vocabularyId)
+    wordStore.setLearningData({
+      reviewWords: data.reviewWords,
+      currentRound: data.currentRound,
+      totalWordCount: data.reviewWords.length,
+      masteredCount: 0,
+      currentIndex: 0,
+      stats: [],
+      vocabularies: data.vocabularies,
+      completed: false
+    })
+    // 重置本地 lastWord
+    wordStore.setLastWord(null)
+    showNextWord()
+  } catch (e) {
+    console.error('Reset failed:', e)
+  } finally {
+    loading.value = false
+  }
 }
 
 const logout = () => {
   authStore.logout()
   router.push('/login')
+}
+
+// 离线队列重试逻辑
+const retryOfflineQueue = async () => {
+  const queue = wordStore.getOfflineQueue()
+  if (queue.length === 0) return
+
+  console.log(`Retrying ${queue.length} items from offline queue...`)
+
+  for (let i = queue.length - 1; i >= 0; i--) {
+    const item = queue[i]
+    try {
+      // 同步时不使用离线队列中的 currentIndex，避免覆盖服务器上的正确进度
+      await saveWordStats({
+        vocabularyId: item.vocabularyId,
+        word: item.word,
+        roundNumber: item.roundNumber,
+        attemptCount: item.attemptCount,
+        mastered: item.mastered,
+        currentIndex: undefined // 不传入 currentIndex
+      })
+      wordStore.removeFromOfflineQueue(i)
+      console.log('Successfully synced:', item.word)
+    } catch (e) {
+      console.warn('Failed to sync, keeping in queue:', item.word)
+      break
+    }
+  }
+}
+
+// 监听网络状态变化
+const handleNetworkChange = () => {
+  if (navigator.onLine) {
+    console.log('Network restored, retrying offline queue...')
+    retryOfflineQueue()
+  }
 }
 
 const openSettings = () => {
@@ -298,8 +421,10 @@ const changeVocabulary = (event: Event) => {
   closeSettings()
 }
 
-watch(() => wordStore.vocabularyId, () => {
+watch(() => wordStore.vocabularyId, async () => {
   loadData()
+  // 切换词汇表后，同步该词汇表的离线队列
+  await retryOfflineQueue()
 })
 </script>
 
@@ -318,6 +443,7 @@ watch(() => wordStore.vocabularyId, () => {
       </div>
       <div class="stats">
         <span class="progress-display">{{ progress }}</span>
+        <span class="round-display">第{{ wordStore.currentRound }}轮</span>
         <span class="confetti-effect" :class="{ show: showConfetti }">+1 🎉</span>
       </div>
     </div>
@@ -354,6 +480,9 @@ watch(() => wordStore.vocabularyId, () => {
         <h2>🎉 恭喜！</h2>
         <p>你已经背完了所有单词！</p>
         <p>已牢记: {{ masteredCount }}</p>
+        <p v-if="wordStore.stats.length > 1" class="stats-summary">
+          学习轮次: {{ wordStore.stats.map(s => `第${s.round}轮${s.masteredCount}个`).join(' → ') }}
+        </p>
         <button class="restart-btn" @click="restartLearning">重新学习</button>
       </div>
     </div>
@@ -467,20 +596,21 @@ watch(() => wordStore.vocabularyId, () => {
   font-size: 16px;
   margin-top: 10px;
   position: relative;
+  gap: 16px;
 }
 
 .progress-display {
   font-weight: 600;
 }
 
-.mastered-count {
-  margin-left: 16px;
+.round-display {
+  font-size: 14px;
   opacity: 0.8;
 }
 
 .confetti-effect {
   position: absolute;
-  left: calc(50% + 80px);
+  left: calc(50% + 100px);
   font-size: 18px;
   font-weight: bold;
   color: #9C27B0;
@@ -634,6 +764,12 @@ watch(() => wordStore.vocabularyId, () => {
   font-size: 18px;
   margin-bottom: 10px;
   opacity: 0.9;
+}
+
+.stats-summary {
+  font-size: 14px;
+  color: #5a5a5a;
+  margin-top: 10px;
 }
 
 .restart-btn {

@@ -52,3 +52,21 @@ CREATE TABLE IF NOT EXISTS users (
 -- 创建用户名索引
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 
+-- 单词学习统计表
+CREATE TABLE IF NOT EXISTS word_stats (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    vocabulary_id INTEGER NOT NULL,
+    word TEXT NOT NULL,
+    round_number INTEGER NOT NULL,
+    attempt_count INTEGER NOT NULL,
+    mastered_at_round INTEGER,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, vocabulary_id, word, round_number)
+);
+
+-- 创建学习统计索引
+CREATE INDEX IF NOT EXISTS idx_word_stats_user_vocab ON word_stats(user_id, vocabulary_id);
+CREATE INDEX IF NOT EXISTS idx_word_stats_word ON word_stats(word);
+CREATE INDEX IF NOT EXISTS idx_word_stats_mastered ON word_stats(mastered_at_round);
+

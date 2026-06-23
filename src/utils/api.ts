@@ -62,6 +62,52 @@ export async function getCurrentUser() {
   return apiRequest<{ user: { id: number; username: string } }>('/api/auth/me')
 }
 
+// 新的学习统计 API
+
+export interface WordStatsResponse {
+  vocabularyId: string
+  vocabularies: { id: number; name: string; display_name: string; word_count: number }[]
+  currentRound: number
+  totalWordCount: number
+  masteredCount: number
+  reviewWords: { word: string; translation: string; word_type: string }[]
+  currentIndex: number
+  stats: { round: number; masteredCount: number }[]
+  completed?: boolean
+}
+
+export async function getWordStats(vocabularyId: string) {
+  return apiRequest<WordStatsResponse>(`/api/word-stats?vocabulary_id=${vocabularyId}`)
+}
+
+export async function saveWordStats(data: {
+  vocabularyId: string
+  word: string
+  roundNumber: number
+  attemptCount: number
+  mastered: boolean
+  currentIndex?: number
+  reviewWords?: { word: string; translation: string; word_type: string }[]
+}) {
+  return apiRequest<{ success: boolean }>('/api/word-stats', {
+    method: 'POST',
+    body: data
+  })
+}
+
+export async function resetWordStats(vocabularyId: string) {
+  return apiRequest<{
+    success: boolean
+    currentRound: number
+    reviewWords: { word: string; translation: string; word_type: string }[]
+    vocabularies: { id: number; name: string; display_name: string; word_count: number }[]
+  }>(`/api/word-stats?vocabulary_id=${vocabularyId}`, {
+    method: 'DELETE'
+  })
+}
+
+// 保留原有 API（向后兼容）
+
 export async function getVocabularyProgress(vocabularyId: string) {
   return apiRequest<{
     reviewWords: { word: string; translation: string; word_type: string }[]
