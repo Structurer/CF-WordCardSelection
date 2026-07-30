@@ -93,7 +93,9 @@ async function handleGet(context) {
         totalWordCount: 0,
         masteredCount: 0,
         reviewWords: [],
-        stats: []
+        currentIndex: 0,
+        stats: [],
+        completed: true
       }), {
         headers: { 'Content-Type': 'application/json' }
       });
@@ -130,37 +132,46 @@ async function handleGet(context) {
       }
     }
 
-    // 如果队列为空，初始化为全部单词；或者：队列空但还有未掌握的单词，则开启下一轮复习
+    // 获取当前学习位置（currentIndex）
+    let currentIndexData = await env.DB.prepare(
+      'SELECT value FROM kv_storage WHERE user_id = ? AND key = ?'
+    ).bind(userId, 'currentIndex_v' + vocabularyId).first();
+
+    let currentIndex = currentIndexData ? parseInt(currentIndexData.value) : 0;
+
+    // 计算相关条件
     const hasUnmastered = masteredCount < totalWordCount;
     const queueEmpty = reviewWords.length === 0;
+    // 之前有学习过？（用于判断是否真的在开启下一轮 vs 只是第一次初始化）
+    const hasAnyLearning = masteredCount > 0 || currentRound > 1 || currentIndex > 0 || (queueData && queueData.value);
 
-    if (queueEmpty && hasUnmastered) {
-      // 队列为空但还有未掌握单词 → 开启下一轮：复习「所有单词 - 之前已掌握的」
+    // 如果队列为空，初始化
+    if (queueEmpty && hasAnyLearning && hasUnmastered) {
+      // 之前学过但还有未掌握 → 开启下一轮：复习未掌握的单词
       const masteredWordSet = new Set(masteredWords);
       const unmasteredWords = wordList.filter(w => !masteredWordSet.has(w.word));
 
       if (unmasteredWords.length > 0) {
         reviewWords = unmasteredWords;
-        // 如果当前索引还在，且队列刚重置为非空，则重置索引
         currentIndex = 0;
-        // 递增轮次并持久化
         currentRound = currentRound + 1;
         await env.DB.prepare(
           'INSERT OR REPLACE INTO kv_storage (user_id, key, value) VALUES (?, ?, ?)'
         ).bind(userId, 'currentRound_v' + vocabularyId, String(currentRound)).run();
-        // 保存新队列到 kv_storage
         await env.DB.prepare(
           'INSERT OR REPLACE INTO kv_storage (user_id, key, value) VALUES (?, ?, ?)'
         ).bind(userId, 'reviewQueue_v' + vocabularyId, JSON.stringify(reviewWords)).run();
-        // 同步重置 currentIndex
         await env.DB.prepare(
           'INSERT OR REPLACE INTO kv_storage (user_id, key, value) VALUES (?, ?, ?)'
         ).bind(userId, 'currentIndex_v' + vocabularyId, '0').run();
       } else {
-        reviewWords = wordList; // 理论走不到这里（hasUnmastered=true 但 unmasteredWords.length=0）
+        reviewWords = wordList;
+        currentIndex = 0;
       }
     } else if (queueEmpty) {
+      // 第一次学习 or 队列空但全部掌握了 or 没有历史记录 → 直接使用全部单词
       reviewWords = wordList;
+      currentIndex = 0;
     }
 
     // 获取统计数据（每轮掌握数）
@@ -172,13 +183,6 @@ async function handleGet(context) {
       round: r.round_number,
       masteredCount: r.count
     }));
-
-    // 获取当前学习位置（currentIndex）
-    let currentIndexData = await env.DB.prepare(
-      'SELECT value FROM kv_storage WHERE user_id = ? AND key = ?'
-    ).bind(userId, 'currentIndex_v' + vocabularyId).first();
-
-    let currentIndex = currentIndexData ? parseInt(currentIndexData.value) : 0;
 
     // 真正完成的条件：所有单词都已掌握
     const completed = masteredCount >= totalWordCount && totalWordCount > 0;

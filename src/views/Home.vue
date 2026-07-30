@@ -20,6 +20,7 @@ const correctOptionIndex = ref<number>(-1)
 const incorrectOptionIndices = ref<number[]>([])
 // 当前单词的尝试次数（选择了几次才答对）
 const currentAttemptCount = ref(0)
+const errorMessage = ref('')
 
 let audioContext: AudioContext | null = null
 
@@ -348,6 +349,7 @@ const triggerConfetti = () => {
 
 const loadData = async () => {
   loading.value = true
+  errorMessage.value = ''
   
   try {
     const data = await getWordStats(wordStore.vocabularyId)
@@ -365,6 +367,9 @@ const loadData = async () => {
       await router.push('/login')
       return
     }
+    // 非鉴权错误（例如 500）：显示错误提示，不要误显示「恭喜」
+    currentWord.value = null
+    errorMessage.value = (e instanceof Error ? e.message : '加载失败，请稍后重试') + '（若问题持续存在请刷新页面）'
   } finally {
     if (authStore.isLoggedIn()) {
       loading.value = false
@@ -486,6 +491,12 @@ watch(() => wordStore.vocabularyId, async () => {
     <div class="container">
       <div v-if="loading" class="loading-spinner">
         <span></span><span></span><span></span>
+      </div>
+
+      <div v-else-if="errorMessage" class="error-state">
+        <h2>😕 加载失败</h2>
+        <p>{{ errorMessage }}</p>
+        <button class="restart-btn" @click="loadData">重新加载</button>
       </div>
 
       <div v-else-if="currentWord" class="quiz-card">
@@ -788,6 +799,7 @@ watch(() => wordStore.vocabularyId, async () => {
   text-align: center;
   color: #2a2a2a;
   padding: 40px 20px;
+  min-height: 300px;
 }
 
 .empty-state h2 {
@@ -799,6 +811,28 @@ watch(() => wordStore.vocabularyId, async () => {
   font-size: 18px;
   margin-bottom: 10px;
   opacity: 0.9;
+}
+
+.error-state {
+  text-align: center;
+  color: #2a2a2a;
+  padding: 40px 20px;
+  min-height: 300px;
+  background: #fefefe;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+}
+
+.error-state h2 {
+  font-size: 28px;
+  margin-bottom: 16px;
+}
+
+.error-state p {
+  font-size: 16px;
+  opacity: 0.8;
+  margin-bottom: 10px;
+  word-break: break-all;
 }
 
 .stats-summary {
