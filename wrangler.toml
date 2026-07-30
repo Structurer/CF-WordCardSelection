@@ -7,4 +7,4 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "word-card-selection-db"
-database_id = "31253e45-3914-4a99-9987-fc6a6c2175c1"
+database_id = "21c7e4e5-8297-4818-9b4e-07e10c5aa94c"

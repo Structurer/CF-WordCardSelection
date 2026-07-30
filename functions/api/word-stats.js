@@ -130,8 +130,36 @@ async function handleGet(context) {
       }
     }
 
-    // 如果队列为空，初始化为全部单词
-    if (reviewWords.length === 0) {
+    // 如果队列为空，初始化为全部单词；或者：队列空但还有未掌握的单词，则开启下一轮复习
+    const hasUnmastered = masteredCount < totalWordCount;
+    const queueEmpty = reviewWords.length === 0;
+
+    if (queueEmpty && hasUnmastered) {
+      // 队列为空但还有未掌握单词 → 开启下一轮：复习「所有单词 - 之前已掌握的」
+      const masteredWordSet = new Set(masteredWords);
+      const unmasteredWords = wordList.filter(w => !masteredWordSet.has(w.word));
+
+      if (unmasteredWords.length > 0) {
+        reviewWords = unmasteredWords;
+        // 如果当前索引还在，且队列刚重置为非空，则重置索引
+        currentIndex = 0;
+        // 递增轮次并持久化
+        currentRound = currentRound + 1;
+        await env.DB.prepare(
+          'INSERT OR REPLACE INTO kv_storage (user_id, key, value) VALUES (?, ?, ?)'
+        ).bind(userId, 'currentRound_v' + vocabularyId, String(currentRound)).run();
+        // 保存新队列到 kv_storage
+        await env.DB.prepare(
+          'INSERT OR REPLACE INTO kv_storage (user_id, key, value) VALUES (?, ?, ?)'
+        ).bind(userId, 'reviewQueue_v' + vocabularyId, JSON.stringify(reviewWords)).run();
+        // 同步重置 currentIndex
+        await env.DB.prepare(
+          'INSERT OR REPLACE INTO kv_storage (user_id, key, value) VALUES (?, ?, ?)'
+        ).bind(userId, 'currentIndex_v' + vocabularyId, '0').run();
+      } else {
+        reviewWords = wordList; // 理论走不到这里（hasUnmastered=true 但 unmasteredWords.length=0）
+      }
+    } else if (queueEmpty) {
       reviewWords = wordList;
     }
 
@@ -152,6 +180,9 @@ async function handleGet(context) {
 
     let currentIndex = currentIndexData ? parseInt(currentIndexData.value) : 0;
 
+    // 真正完成的条件：所有单词都已掌握
+    const completed = masteredCount >= totalWordCount && totalWordCount > 0;
+
     return new Response(JSON.stringify({
       vocabularyId,
       vocabularies: await getVocabularies(env),
@@ -160,14 +191,14 @@ async function handleGet(context) {
       masteredCount,
       reviewWords,
       currentIndex,
-      stats
+      stats,
+      completed
     }), {
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (err) {
     return new Response(JSON.stringify({
-      error: err.message,
-      stack: err.stack
+      error: '服务器内部错误'
     }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
@@ -238,8 +269,7 @@ async function handlePost(context) {
     });
   } catch (err) {
     return new Response(JSON.stringify({
-      error: err.message,
-      stack: err.stack
+      error: '服务器内部错误'
     }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
@@ -301,8 +331,7 @@ async function handleDelete(context) {
     });
   } catch (err) {
     return new Response(JSON.stringify({
-      error: err.message,
-      stack: err.stack
+      error: '服务器内部错误'
     }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }
@@ -375,8 +404,7 @@ async function handleGetDetail(context) {
     });
   } catch (err) {
     return new Response(JSON.stringify({
-      error: err.message,
-      stack: err.stack
+      error: '服务器内部错误'
     }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' }

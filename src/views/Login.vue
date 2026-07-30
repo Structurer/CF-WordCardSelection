@@ -67,7 +67,7 @@ onMounted(() => {
     const turnstile = (window as unknown as { turnstile: { render: (id: string, options: { sitekey: string }) => void } }).turnstile
     if (turnstile) {
       turnstile.render('#cf-turnstile', {
-        sitekey: '0x4AAAAAADnoPZEpcSiYjlDy'
+        sitekey: '0x4AAAAAAECKp5-U7MR1ElVd'
       })
     } else {
       const script = document.createElement('script')
@@ -76,7 +76,7 @@ onMounted(() => {
       script.defer = true
       script.onload = () => {
         ;(window as unknown as { turnstile: { render: (id: string, options: { sitekey: string }) => void } }).turnstile?.render('#cf-turnstile', {
-          sitekey: '0x4AAAAAADnoPZEpcSiYjlDy'
+          sitekey: '0x4AAAAAAECKp5-U7MR1ElVd'
         })
       }
       document.head.appendChild(script)

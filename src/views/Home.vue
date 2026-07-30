@@ -177,11 +177,44 @@ const generateOptions = () => {
   correctAnswerIndex.value = options.indexOf(correctTranslation)
 }
 
-const showNextWord = () => {
+const showNextWord = async () => {
   // 检查是否还有单词
   if (wordStore.reviewWords.length === 0) {
-    // 队列为空，本轮结束
-    currentWord.value = null
+    // 本地队列为空，先从服务器再同步一次
+    //   可能开启下一轮（未掌握单词组成的新队列），或服务器判定 completed=true
+    loading.value = true
+    try {
+      await retryOfflineQueue()
+      const data = await getWordStats(wordStore.vocabularyId)
+      wordStore.setLearningData(data)
+      if (data.completed || wordStore.reviewWords.length === 0) {
+        currentWord.value = null
+      } else {
+        // 服务器给了新队列（通常是下一轮），继续显示下一个
+        hasWrongSelection.value = false
+        disabledOptions.value = [false, false, false, false]
+        correctOptionIndex.value = -1
+        incorrectOptionIndices.value = []
+        currentAttemptCount.value = 0
+        if (currentWord.value) {
+          wordStore.setLastWord(currentWord.value)
+        }
+        currentWord.value = wordStore.reviewWords[wordStore.currentIndex]
+        generateOptions()
+        playPronunciation(currentWord.value.word)
+        vibrate(20)
+      }
+    } catch (e) {
+      console.error('Reload on empty queue failed:', e)
+      if (e instanceof Error && e.name === 'AuthError') {
+        authStore.logout()
+        router.push('/login')
+        return
+      }
+      currentWord.value = null
+    } finally {
+      loading.value = false
+    }
     return
   }
 
@@ -231,15 +264,17 @@ const selectOption = async (index: number) => {
     }
 
     // 先更新本地状态（立即生效，不依赖网络）
-    const newIndex = wordStore.currentIndex + 1
+    // 重要：只做「删除当前位置元素」，不再同时 currentIndex++，否则跳过下一单词（跳词 Bug）
+    //   filter 掉当前元素后，下一个元素会移动到 currentIndex 的位置，showNextWord 再取 reviewWords[currentIndex] 即可
     if (mastered) {
       wordStore.masteredCount++
     }
-    wordStore.currentIndex = newIndex
-
-    // 从队列中移除当前单词（因为学过了）
-    const updatedReviewWords = wordStore.reviewWords.filter((_, i) => i !== wordStore.currentIndex - 1)
+    const updatedReviewWords = wordStore.reviewWords.filter((_, i) => i !== wordStore.currentIndex)
     wordStore.reviewWords = updatedReviewWords
+    // 删除后若索引越界则夹回到数组末尾（通常是已经到末尾，队列为空的情况由 showNextWord 处理）
+    if (wordStore.currentIndex >= updatedReviewWords.length) {
+      wordStore.currentIndex = Math.max(0, updatedReviewWords.length - 1)
+    }
 
     // 后台上传统计（不阻塞 UI）
     const syncData = {
@@ -248,7 +283,7 @@ const selectOption = async (index: number) => {
       roundNumber: wordStore.currentRound,
       attemptCount: currentAttemptCount.value,
       mastered,
-      currentIndex: newIndex,
+      currentIndex: wordStore.currentIndex,
       reviewWords: updatedReviewWords
     }
     saveWordStats(syncData).catch(e => {
@@ -274,13 +309,13 @@ const selectOption = async (index: number) => {
       isAnimating.value = true
 
       setTimeout(() => {
-        // 先更新本地状态（立即生效）
-        const newIndex = wordStore.currentIndex + 1
-        wordStore.currentIndex = newIndex
-
-        // 从队列中移除当前单词（因为学过了）
-        const updatedReviewWords = wordStore.reviewWords.filter((_, i) => i !== wordStore.currentIndex - 1)
+        // 4 次全错 → 未掌握，同样的策略：只删除当前索引位置元素，不再递增索引
+        //   删除后下一个元素左移到 currentIndex 位置，showNextWord 取 currentIndex 位置即可
+        const updatedReviewWords = wordStore.reviewWords.filter((_, i) => i !== wordStore.currentIndex)
         wordStore.reviewWords = updatedReviewWords
+        if (wordStore.currentIndex >= updatedReviewWords.length) {
+          wordStore.currentIndex = Math.max(0, updatedReviewWords.length - 1)
+        }
 
         // 后台上传统计（不阻塞 UI）
         const syncData = {
@@ -289,7 +324,7 @@ const selectOption = async (index: number) => {
           roundNumber: wordStore.currentRound,
           attemptCount: 4,
           mastered: false,
-          currentIndex: newIndex,
+          currentIndex: wordStore.currentIndex,
           reviewWords: updatedReviewWords
         }
         saveWordStats(syncData).catch(e => {
