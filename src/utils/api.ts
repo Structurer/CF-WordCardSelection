@@ -44,6 +44,10 @@ export async function apiRequest<T>(
   return response.json() as Promise<T>
 }
 
+// ============================================================
+// 认证相关 API
+// ============================================================
+
 export async function login(username: string, password: string, captchaToken: string) {
   return apiRequest<{ token: string; user: { id: number; username: string } }>('/api/auth/login', {
     method: 'POST',
@@ -58,11 +62,17 @@ export async function register(username: string, password: string, captchaToken:
   })
 }
 
+/**
+ * 获取当前登录用户信息（目前前端暂无地方调用，
+ * 保留用于将来「设置」面板显示用户名等场景，勿删）
+ */
 export async function getCurrentUser() {
   return apiRequest<{ user: { id: number; username: string } }>('/api/auth/me')
 }
 
-// 新的学习统计 API
+// ============================================================
+// 学习统计相关 API（核心，正被 Home.vue 使用）
+// ============================================================
 
 export interface WordStatsResponse {
   vocabularyId: string
@@ -104,31 +114,4 @@ export async function resetWordStats(vocabularyId: string) {
   }>(`/api/word-stats?vocabulary_id=${vocabularyId}`, {
     method: 'DELETE'
   })
-}
-
-// 保留原有 API（向后兼容）
-
-export async function getVocabularyProgress(vocabularyId: string) {
-  return apiRequest<{
-    reviewWords: { word: string; translation: string; word_type: string }[]
-    masteredWords: { word: string; translation: string; word_type: string }[]
-    lastWord: { word: string; translation: string; word_type: string } | null
-    vocabularies: { id: number; name: string; display_name: string; word_count: number }[]
-  }>(`/api/vocabulary-progress?vocabulary_id=${vocabularyId}`)
-}
-
-export async function saveVocabularyProgress(data: {
-  vocabularyId: string
-  reviewWords: { word: string; translation: string; word_type: string }[]
-  masteredWords: { word: string; translation: string; word_type: string }[]
-  lastWord: { word: string; translation: string; word_type: string } | null
-}) {
-  return apiRequest<{ success: boolean }>('/api/vocabulary-progress', {
-    method: 'POST',
-    body: data
-  })
-}
-
-export async function getVocabularies() {
-  return apiRequest<{ vocabularies: { id: number; name: string; display_name: string; word_count: number }[] }>('/api/vocabulary-list')
 }

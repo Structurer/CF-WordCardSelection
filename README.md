@@ -618,7 +618,6 @@ WordCardSelection/
 │       │   ├── register.js         # 注册（加盐哈希）
 │       │   └── me.js               # 当前用户
 │       ├── vocabulary-list.js      # 词汇表列表
-│       ├── vocabulary-progress.js  # 学习进度（旧版，索引存储）
 │       ├── vocabulary-words.js     # 单词列表
 │       └── word-stats.js           # 学习统计（新版，统计表存储）
 ├── src/                            # 前端源码
@@ -647,42 +646,26 @@ WordCardSelection/
 
 ## 9. 部署与运维
 
-### 9.1 环境变量
+完整的部署步骤（Cloudflare 账号、D1 建库、词汇导入、Turnstile、本地构建、Pages 部署、FAQ、排错）请直接查看仓库根目录的 [DEPLOY.md](./DEPLOY.md)。
+
+### 9.1 环境变量速查
 
 | 变量 | 位置 | 说明 |
 |------|------|------|
-| `TURNSTILE_SECRET` | Cloudflare Pages 后端 | Turnstile 服务端密钥 |
-| Turnstile SiteKey | 前端硬编码 | `0x4AAAAAADnoPZEpcSiYjlDy` |
-| `DB` | wrangler.toml | D1 数据库绑定 |
+| `TURNSTILE_SECRET` | Cloudflare Pages 后端环境变量 | Turnstile 服务端密钥（Secret Key，创建 Widget 时获取） |
+| Turnstile SiteKey | 前端硬编码（Login.vue / Register.vue） | `0x4AAAAAAECKp5-U7MR1ElVd` |
+| `DB` | wrangler.toml → d1_databases.binding | D1 数据库绑定名，Functions 通过 `env.DB` 访问 |
 
-### 9.2 部署流程
+### 9.2 本地命令速记
 
 ```bash
-# 1. 安装依赖
-npm install
-
-# 2. 初始化数据库
-wrangler d1 execute word-card-selection-db --file=schema.sql
-
-# 3. 导入词汇数据
-wrangler d1 execute word-card-selection-db --file=sql-clean/考研_Vocabulary.sql
-
-# 4. 本地开发
-npm run dev
-
-# 5. 构建并部署
-npm run build
-wrangler pages deploy dist
+npm install     # 1. 安装依赖
+npm run dev     # 2. 本地开发（仅 Vite 前端，需要远端 D1 + Pages Functions 时用 wrangler pages dev）
+npm run build   # 3. 类型检查 + 生产构建（产物在 dist/）
+npm run preview # 4. 本地预览 dist/ 构建产物
+# 5. 部署到 Cloudflare Pages（详细步骤见 DEPLOY.md §8）
+wrangler pages deploy dist --project-name=word-card-selection
 ```
-
-### 9.3 脚本说明
-
-| 命令 | 说明 |
-|------|------|
-| `npm run dev` | 启动 Vite 开发服务器（仅前端） |
-| `npm run build` | 类型检查 + 构建 |
-| `npm run preview` | 预览构建产物 |
-| `npm run deploy` | 构建并部署到 Cloudflare |
 
 ---
 
@@ -695,7 +678,6 @@ wrangler pages deploy dist
 | 登录密码哈希未加盐（与注册的加盐哈希不一致） | 安全性 | 高 |
 | Token 使用 `Math.random()` 生成，熵值不足 | 安全性 | 中 |
 | Token 无过期机制 | 安全性 | 中 |
-| `vocabulary-progress.js` 旧版 API 仍保留 | 代码冗余 | 低 |
 | Turnstile SiteKey 硬编码在前端 | 可维护性 | 低 |
 
 ### 10.2 后续规划
